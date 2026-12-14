@@ -47,11 +47,17 @@ Open `http://localhost:3000` for students and `http://localhost:3000/admin` for 
 
 The admin console includes platform metrics, student profile and account-status management, curriculum overrides, learning analytics, and registration/announcement settings. Changes to a curriculum override apply to matching student profiles.
 
+## Calculator
+
+The calculator includes a scientific keypad for expressions, powers, roots, logarithms, and trigonometry; a graphing tool for plotting functions of x and estimating x-intercepts; matrix addition, subtraction, multiplication, determinants, and inverses (up to 6 × 6); integer conversion between binary, octal, decimal, and hexadecimal; descriptive statistics and simple probability; exact fraction arithmetic; and scientific-notation conversion.
+
 ## LearnHub AI tutor
 
-LearnHub AI V3.0 includes five tutor modes (Concept Tutor, Solver, Exam Practice, Quiz Me, and Mnemonics), plus a curriculum-based study planner, hints before practice answers, progress-based revision suggestions, and saved AI notes. The planner and progress tools use the selected subject and the student's saved lesson and quiz data. Saved notes stay in the current browser and are separated by account.
+LearnHub AI V4.0 includes six tutor modes (Concept Tutor, Solver, Quantum Solver, Exam Practice, Quiz Me, and Mnemonics), plus an assignment helper, a curriculum-based study planner, hints before practice answers, progress-based revision suggestions, and saved AI notes. The assignment helper accepts typed questions, lets students select a subject, and requests worked, explanatory answers. The Quantum Solver works through photon energy/frequency/wavelength, de Broglie wavelength, hydrogen energy levels and transitions, and position-momentum uncertainty. The planner and progress tools use the selected subject and the student's saved lesson and quiz data. Saved notes stay in the current browser and are separated by account.
 
-The built-in tutor works without an API key and uses available lesson notes, summaries, objectives, flashcards, quizzes, and supported calculation tools. It is a curriculum-based assistant, not a separately trained generative language model, so open-ended answers may be limited. Gemini and OpenAI-compatible providers can optionally be configured in AI Settings for generative chat; provider requests require internet access and use the API key entered in that browser. The refreshed school-friendly blue, green, and sunny-yellow palette retains the dark-mode toggle.
+The built-in tutor works without an API key and uses available lesson notes, summaries, objectives, flashcards, quizzes, and supported calculation tools. It is a curriculum-based assistant, not a separately trained generative language model, so open-ended assignment answers may be limited. Gemini and OpenAI-compatible providers can optionally be configured in AI Settings for generative assignment answers; provider requests require internet access and use the API key entered in that browser. The cool neutral gray-and-slate palette applies across the student and admin areas, while retaining the student's dark-mode toggle and clear success/error colors.
+
+Lesson notes retain their curriculum-specific material and include a subject-appropriate study guide with steps for understanding, applying, and checking each topic. Admin curriculum overrides continue to use the notes supplied by the administrator.
 
 ### Start LearnHub on this Windows computer
 

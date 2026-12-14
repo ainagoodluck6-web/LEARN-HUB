@@ -5500,6 +5500,135 @@ function generateTopicsFromMasterScheme(schemeGroup, subjectKey, className, coun
 }
 
 
+function buildDetailedStudyGuide(topic, subjectName, className) {
+  const subject = String(subjectName || "").toLowerCase();
+  const topicTitle = String(topic.title || "this lesson")
+    .replace(/^Week\s+\d+:\s*/i, "")
+    .replace(/\s+\([^)]*Syllabus\)$/i, "");
+  let approach;
+
+  if (/math|algebra|numer|statistic|geometry|calculus/.test(subject)) {
+    approach = {
+      steps: [
+        "State what is given and what must be found; define symbols and units before calculating.",
+        "Choose the relevant definition, property, or formula and explain why it applies.",
+        "Show each transformation clearly, then check the result by substitution, estimation, or an alternative method."
+      ],
+      apply: "Work one example from start to finish. Write the rule first, substitute values carefully, keep units consistent, and verify that the answer is reasonable.",
+      avoid: "Skipping working, changing signs incorrectly, mixing units, or applying a rule without checking its conditions."
+    };
+  } else if (/physics/.test(subject)) {
+    approach = {
+      steps: [
+        "Identify the physical quantities, their symbols, units, and the relationship being investigated.",
+        "Choose a suitable principle or equation, rearranging it before substituting values where possible.",
+        "Show the calculation with units and check whether the direction, size, and unit of the result make sense."
+      ],
+      apply: "For a numerical problem, list known and unknown quantities, draw a diagram when helpful, select the governing relationship, calculate, and interpret the result in context.",
+      avoid: "Using an equation without matching its variables to the question, omitting units, or reporting a number without explaining what it represents."
+    };
+  } else if (/chemistry/.test(subject)) {
+    approach = {
+      steps: [
+        "Identify the substances, particles, symbols, and conditions involved in the question.",
+        "Represent the change with the appropriate formula, model, or chemical equation.",
+        "Check conservation, units, notation, and whether the conclusion follows from the evidence."
+      ],
+      apply: "When a reaction or calculation is involved, write the relevant equation first, show each step, and check that symbols, quantities, and units are used consistently.",
+      avoid: "Changing chemical formulae to balance an equation, confusing observations with explanations, or leaving out units and reaction conditions when they matter."
+    };
+  } else if (/biology|integrated science|basic science|science/.test(subject)) {
+    approach = {
+      steps: [
+        "Name the structures, organisms, variables, or stages relevant to the topic.",
+        "Explain how the parts relate or how the process proceeds, using accurate subject vocabulary.",
+        "Support conclusions with observations or evidence; use a clear, labelled diagram when it helps."
+      ],
+      apply: "Describe a process in a logical sequence, connect each structure or stage to its role, and use an example or observation to support the explanation.",
+      avoid: "Listing terms without explaining their relationships, confusing stages or functions, and drawing conclusions that the evidence does not support."
+    };
+  } else if (/english|language|literature|french|yoruba|igbo|hausa|kiswahili/.test(subject)) {
+    approach = {
+      steps: [
+        "Identify the language feature, convention, text, or skill being studied and define important terms.",
+        "Examine examples in context; explain how word choice, structure, sound, or technique affects meaning.",
+        "Practise producing your own example, then review it for accuracy, clarity, and the lesson's conventions."
+      ],
+      apply: "Use a short example from a sentence or text, identify the relevant feature, explain its effect, and support interpretations with evidence.",
+      avoid: "Memorising a rule without applying it, making claims about a text without evidence, or confusing similar terms and forms."
+    };
+  } else if (/account|economic|commerce|business|finance/.test(subject)) {
+    approach = {
+      steps: [
+        "Define the key terms and identify the people, resources, records, or decisions involved.",
+        "Follow the process in order, showing calculations or reasoning and stating any assumptions.",
+        "Interpret the outcome and connect it to the practical decision or economic context."
+      ],
+      apply: "Use a realistic example: identify the relevant information, apply the correct method, show the result, and explain what that result means.",
+      avoid: "Confusing related terms, omitting steps in a calculation or record, and treating a result as meaningful without interpreting it."
+    };
+  } else if (/computer|ict|technology|html|css|javascript|react|web/.test(subject)) {
+    approach = {
+      steps: [
+        "Identify the purpose of each component, term, or instruction and how it relates to the wider system.",
+        "Trace the sequence from input or starting state through processing to the expected output.",
+        "Practise a small example, test more than one case, and use the result to locate and correct errors."
+      ],
+      apply: "Create or trace a small example, predict its output before testing, then compare the result and explain any difference.",
+      avoid: "Learning commands without understanding their purpose, skipping tests, and changing several parts at once when debugging."
+    };
+  } else if (/history|geography|government|civic|social|religious|religion/.test(subject)) {
+    approach = {
+      steps: [
+        "Define central terms and establish the relevant place, period, people, or institution.",
+        "Organise details into causes, events or processes, and consequences; distinguish evidence from opinion.",
+        "Compare examples or viewpoints and explain how they support a clear conclusion."
+      ],
+      apply: "Build an answer around a clear claim, support it with specific evidence or an example, and explain how that evidence answers the question.",
+      avoid: "Giving unsupported generalisations, mixing up sequence or context, and describing events without explaining their significance."
+    };
+  } else {
+    approach = {
+      steps: [
+        "Explain the purpose of the topic and define its essential terms in your own words.",
+        "Break the idea or process into its main parts and show how those parts connect.",
+        "Use an example, observation, or practical task to demonstrate understanding, then review the result."
+      ],
+      apply: "Choose a real or classroom example, describe the steps or reasoning involved, and explain what the example shows about the topic.",
+      avoid: "Repeating definitions without understanding, skipping important steps, and making claims without an example or reason."
+    };
+  }
+
+  const focusAreas = topicTitle
+    .split(/[,;:]|\s+[—–-]\s+|\s+&\s+|\s+and\s+/i)
+    .map(part => part.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+  if (focusAreas.length === 0) focusAreas.push(topicTitle);
+
+  return `### Detailed study guide: ${topicTitle}
+
+Use this guide alongside the lesson material for **${subjectName}** in **${className}**. It expands the topic into a sequence for understanding, practice, and review.
+
+#### 1. Build understanding
+${approach.steps.map((step, index) => `${index + 1}. ${step}`).join("\n")}
+
+#### 2. Explore the focus areas
+${focusAreas.map(area => `- **${area}:** Define the idea, explain its main rule or purpose, and give an example that shows how it is used or recognised.`).join("\n")}
+For each area, note how it connects to the other parts of **${topicTitle}** and which evidence, calculation, text detail, or practical observation supports your explanation.
+
+#### 3. Apply the method
+${approach.apply}
+
+#### 4. Check for common errors
+${approach.avoid}
+
+#### 5. Test your understanding
+- Can you explain **${topicTitle}** in your own words without copying the notes?
+- Can you give a correct example and explain why it fits this topic?
+- Which step or idea is still unclear, and what question would help you clarify it?`;
+}
+
 function getSubjectCurriculum(country, level, className, subjectName, termFilter = "all") {
   let result = null;
 
@@ -5774,6 +5903,16 @@ In this final term of ${className}, students consolidate all syllabus modules co
       ]
     };
   }
+
+  result = {
+    ...result,
+    topics: result.topics.map(topic => ({
+      ...topic,
+      notes: [String(topic.notes || "").trim(), buildDetailedStudyGuide(topic, subjectName, className)]
+        .filter(Boolean)
+        .join("\n\n")
+    }))
+  };
 
   const activeOverrides = typeof curriculumOverrides !== "undefined" ? curriculumOverrides : [];
   const curriculumOverride = activeOverrides.find(item =>

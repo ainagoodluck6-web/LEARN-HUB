@@ -298,7 +298,7 @@ function playSuccessChime() {
 // Simple celebration confetti generator
 function triggerCelebration() {
   playSuccessChime();
-  const colors = ["#4f46e5", "#10b981", "#f59e0b", "#ec4899", "#3b82f6"];
+  const colors = ["#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1"];
   for (let i = 0; i < 35; i++) {
     const conf = document.createElement("div");
     conf.style.position = "fixed";
@@ -1494,7 +1494,7 @@ function setupFlashcardActions() {
 }
 
 // ================= TAB 5: ASK LEARNHUB AI TUTOR (MULTI-MODE) =================
-let activeAIMode = "tutor"; // "tutor" | "solver" | "waec" | "quiz" | "mnemonics"
+let activeAIMode = "tutor"; // "tutor" | "solver" | "quantum" | "waec" | "quiz" | "mnemonics"
 
 function loadAITutorTab() {
   const chatBox = document.getElementById("ai-chat-box");
@@ -1509,11 +1509,12 @@ function loadAITutorTab() {
       <div class="ai-message ai">
         <div style="font-size: 1.5rem;">🤖</div>
         <div class="ai-bubble">
-          Hello ${escapeAIHtml(currentUser ? currentUser.name : "Student")}! I'm LearnHub AI V3.0, your study partner for <strong>${escapeAIHtml(subj)}</strong> (${escapeAIHtml(userClass)}).<br><br>
+          Hello ${escapeAIHtml(currentUser ? currentUser.name : "Student")}! I'm LearnHub AI V4.0, your study partner for <strong>${escapeAIHtml(subj)}</strong> (${escapeAIHtml(userClass)}).<br><br>
           We're exploring <em>"${escapeAIHtml(topicTitle)}"</em>. The built-in tutor uses your lesson notes, summaries, flashcards, quizzes, and step-by-step tools without an API key. Connect a provider in Settings for open-ended generative chat.
           <ul style="margin: 0.5rem 0 0 1.25rem; font-size: 0.88rem; line-height: 1.5;">
             <li>💬 <strong>Concept Tutor:</strong> Get explanations grounded in this lesson.</li>
             <li>🔢 <strong>Step-by-Step Solver:</strong> Type any math equation or physics formula to solve with full working.</li>
+            <li>⚛️ <strong>Quantum Solver:</strong> Calculate photon energy, de Broglie wavelength, hydrogen transitions, and position-momentum uncertainty.</li>
             <li>📝 <strong>Exam Practice:</strong> Try curriculum questions or generated practice (not official past-paper extracts).</li>
             <li>❓ <strong>Quiz Me:</strong> Interactive multiple-choice challenges with instant feedback.</li>
             <li>🧠 <strong>Memory Mnemonics:</strong> Learn proven acronyms and memory pegs.</li>
@@ -1778,9 +1779,15 @@ function resetAIConversation() {
 function updateAIResponseControls(isPending) {
   const input = document.getElementById("ai-input-text");
   const sendButton = document.querySelector("#ai-input-form button[type='submit']");
+  const assignmentQuestion = document.getElementById("ai-assignment-question");
+  const assignmentSubject = document.getElementById("ai-assignment-subject");
+  const assignmentButton = document.querySelector("#ai-assignment-form button[type='submit']");
   const clearButton = document.getElementById("ai-clear-chat-btn");
   if (input) input.disabled = isPending;
   if (sendButton) sendButton.disabled = isPending;
+  if (assignmentQuestion) assignmentQuestion.disabled = isPending;
+  if (assignmentSubject) assignmentSubject.disabled = isPending;
+  if (assignmentButton) assignmentButton.disabled = isPending;
   if (clearButton) clearButton.disabled = isPending;
   document.querySelectorAll(".ai-prompt-chip, .ai-mode-pill").forEach(button => {
     button.disabled = isPending;
@@ -1799,18 +1806,21 @@ function addAIConversationTurn(userMessage, assistantHtml) {
   }
 }
 
-async function submitAIUserTurn(query, mode = activeAIMode) {
+async function submitAIUserTurn(query, mode = activeAIMode, subjectContext = currentSubjectName) {
   if (!query || aiResponsePending) return;
-  appendAIMessage("user", query, false);
+  const displayedQuery = mode === "assignment"
+    ? `Assignment question (${subjectContext || "General"}): ${query}`
+    : query;
+  appendAIMessage("user", displayedQuery, false);
   aiResponsePending = true;
   updateAIResponseControls(true);
   showAITypingIndicator();
 
   try {
-    const reply = await generateAIResponse(query, mode, aiConversationHistory);
+    const reply = await generateAIResponse(query, mode, aiConversationHistory, subjectContext);
     removeAITypingIndicator();
     appendAIMessage("ai", reply, true);
-    addAIConversationTurn(query, reply);
+    addAIConversationTurn(displayedQuery, reply);
   } catch (error) {
     removeAITypingIndicator();
     const message = error instanceof Error ? error.message : "Unknown error";
@@ -1917,9 +1927,191 @@ function removeAITypingIndicator() {
 }
 
 // ----------------- OFFLINE MATHEMATICAL & SCIENTIFIC SOLVER ENGINE -----------------
-function solveScientificProblem(inputQuery) {
+function solveQuantumProblem(inputQuery) {
+  const lower = String(inputQuery || "").toLowerCase().replace(/[µμ]/g, "u");
+  const numberPattern = "([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?)";
+  const constants = {
+    planck: 6.62607015e-34,
+    hbar: 1.054571817e-34,
+    lightSpeed: 299792458,
+    electronCharge: 1.602176634e-19,
+    electronMass: 9.1093837139e-31,
+    atomicMass: 1.6605390666e-27
+  };
+  const captureQuantity = units => {
+    const match = lower.match(new RegExp(`${numberPattern}\\s*(${units})\\b`, "i"));
+    if (!match) return null;
+    const value = Number(match[1]);
+    return Number.isFinite(value) && value > 0
+      ? { value, unit: match[2].toLowerCase() }
+      : null;
+  };
+  const formatScientific = value => Number(value).toExponential(3);
+
+  const transition = lower.match(/\b(?:from\s*)?n\s*=?\s*(\d+)\s*(?:to|->|→)\s*n?\s*=?\s*(\d+)\b/);
+  if (transition) {
+    const initialLevel = Number(transition[1]);
+    const finalLevel = Number(transition[2]);
+    if (initialLevel < 1 || finalLevel < 1 || initialLevel > 100 || finalLevel > 100 || initialLevel === finalLevel) {
+      return `<p>Use two different positive hydrogen energy levels from 1 to 100, for example <code>hydrogen transition n=3 to n=2</code>.</p>`;
+    }
+    const initialEnergy = -13.6 / (initialLevel * initialLevel);
+    const finalEnergy = -13.6 / (finalLevel * finalLevel);
+    const photonEnergyEv = Math.abs(finalEnergy - initialEnergy);
+    const photonEnergyJ = photonEnergyEv * constants.electronCharge;
+    const wavelengthNm = 1239.841984 / photonEnergyEv;
+    const direction = finalLevel < initialLevel ? "emitted" : "absorbed";
+    return `
+      <h4>⚛️ Hydrogen Energy-Level Transition</h4>
+      <div class="ai-solver-step"><strong>Bohr model:</strong> E<sub>n</sub> = −13.6 / n² eV</div>
+      <div class="ai-solver-step"><strong>Initial level:</strong> E<sub>${initialLevel}</sub> = −13.6 / ${initialLevel}² = <strong>${initialEnergy.toFixed(4)} eV</strong></div>
+      <div class="ai-solver-step"><strong>Final level:</strong> E<sub>${finalLevel}</sub> = −13.6 / ${finalLevel}² = <strong>${finalEnergy.toFixed(4)} eV</strong></div>
+      <div class="ai-solver-step"><strong>Photon:</strong> |ΔE| = |E<sub>f</sub> − E<sub>i</sub>| = <strong>${photonEnergyEv.toFixed(4)} eV</strong> (${formatScientific(photonEnergyJ)} J), ${direction}.<br>Using λ = hc / |ΔE| gives <strong>${wavelengthNm.toFixed(2)} nm</strong>.</div>
+      <p class="muted">This calculation uses the basic Bohr model for hydrogen.</p>
+    `;
+  }
+
+  if (/hydrogen|bohr|energy level/.test(lower)) {
+    const levelMatch = lower.match(/\bn\s*=?\s*(\d+)\b/);
+    if (levelMatch) {
+      const level = Number(levelMatch[1]);
+      if (level < 1 || level > 100) return `<p>Enter a hydrogen energy level n from 1 to 100.</p>`;
+      const energy = -13.6 / (level * level);
+      return `
+        <h4>⚛️ Hydrogen Energy Level</h4>
+        <div class="ai-solver-step"><strong>Formula:</strong> E<sub>n</sub> = −13.6 / n² eV</div>
+        <div class="ai-solver-step"><strong>Substitution:</strong> E<sub>${level}</sub> = −13.6 / ${level}² = <strong>${energy.toFixed(4)} eV</strong> (${formatScientific(energy * constants.electronCharge)} J)</div>
+        <p class="muted">This is the energy of an electron in level n of a hydrogen atom using the Bohr model.</p>
+      `;
+    }
+  }
+
+  if (/uncertainty|heisenberg|Δx|delta\s*x|Δp|delta\s*p/.test(lower)) {
+    const position = captureQuantity("(?:nanometers?|nm|micrometers?|um|millimeters?|mm|centimeters?|cm|meters?|metres?|m)");
+    if (position && /position|Δx|delta\s*x|uncertainty/.test(lower)) {
+      const unitToMeters = {
+        nm: 1e-9, nanometer: 1e-9, nanometers: 1e-9,
+        um: 1e-6, micrometer: 1e-6, micrometers: 1e-6,
+        mm: 1e-3, millimeter: 1e-3, millimeters: 1e-3,
+        cm: 1e-2, centimeter: 1e-2, centimeters: 1e-2,
+        m: 1, meter: 1, meters: 1, metre: 1, metres: 1
+      };
+      const deltaX = position.value * unitToMeters[position.unit];
+      const minimumDeltaP = constants.hbar / (2 * deltaX);
+      return `
+        <h4>⚛️ Heisenberg Position–Momentum Uncertainty</h4>
+        <div class="ai-solver-step"><strong>Principle:</strong> Δx · Δp ≥ ℏ / 2</div>
+        <div class="ai-solver-step"><strong>Given:</strong> Δx = ${formatScientific(deltaX)} m, ℏ = ${formatScientific(constants.hbar)} J·s</div>
+        <div class="ai-solver-step"><strong>Minimum momentum uncertainty:</strong> Δp ≥ ℏ / (2Δx) = <strong>${formatScientific(minimumDeltaP)} kg·m/s</strong></div>
+        <p class="muted">This is a lower bound, not an exact momentum measurement.</p>
+      `;
+    }
+  }
+
+  if (/de\s*broglie|matter wave|particle wavelength/.test(lower)) {
+    const speedMatch = lower.match(new RegExp(`${numberPattern}\\s*(m\\s*\\/\\s*s|m\\s*s\\s*-1)\\b`, "i"));
+    const mass = captureQuantity("(?:kg|g|amu|u)");
+    const electron = /\belectron\b/.test(lower);
+    const speed = speedMatch ? Number(speedMatch[1]) : null;
+    let massKg = null;
+    if (mass) {
+      massKg = mass.value * (mass.unit === "g" ? 1e-3 : ["amu", "u"].includes(mass.unit) ? constants.atomicMass : 1);
+    } else if (electron) {
+      massKg = constants.electronMass;
+    }
+    if (massKg && Number.isFinite(speed) && speed > 0 && speed < constants.lightSpeed) {
+      const gamma = 1 / Math.sqrt(1 - (speed * speed) / (constants.lightSpeed * constants.lightSpeed));
+      const momentum = gamma * massKg * speed;
+      const wavelength = constants.planck / momentum;
+      return `
+        <h4>⚛️ de Broglie Matter-Wave Calculation</h4>
+        <div class="ai-solver-step"><strong>Formula:</strong> λ = h / p, with relativistic p = γmv and γ = 1 / √(1 − v²/c²)</div>
+        <div class="ai-solver-step"><strong>Given:</strong> m = ${formatScientific(massKg)} kg, v = ${formatScientific(speed)} m/s, γ = ${gamma.toFixed(6)}</div>
+        <div class="ai-solver-step"><strong>Momentum:</strong> p = γmv = ${formatScientific(momentum)} kg·m/s</div>
+        <div class="ai-solver-step"><strong>Wavelength:</strong> λ = h / p = <strong>${formatScientific(wavelength)} m</strong></div>
+      `;
+    }
+    if (speed !== null && speed >= constants.lightSpeed) {
+      return `<p>Enter a particle speed below the speed of light, for example <code>electron de Broglie wavelength at 1e6 m/s</code>.</p>`;
+    }
+    return `
+      <h4>⚛️ de Broglie Matter-Wave Solver</h4>
+      <p>Provide a particle mass and speed. For an electron, I can use its known rest mass.</p>
+      <div class="ai-solver-step"><strong>Examples:</strong><br><code>electron de Broglie wavelength at 1e6 m/s</code><br><code>de Broglie wavelength for mass 2 kg moving at 3 m/s</code></div>
+    `;
+  }
+
+  const frequency = captureQuantity("(?:terahertz|thz|gigahertz|ghz|megahertz|mhz|kilohertz|khz|hertz|hz)");
+  const wavelength = captureQuantity("(?:nanometers?|nm|micrometers?|um|millimeters?|mm|centimeters?|cm|meters?|metres?|m)");
+  const energy = captureQuantity("(?:ev|j)");
+  const photonQuestion = /photon|light|frequency|wavelength|lambda|planck|quantum/.test(lower);
+  if (photonQuestion && (frequency || wavelength || energy)) {
+    const frequencyToHz = {
+      hz: 1, hertz: 1,
+      khz: 1e3, kilohertz: 1e3,
+      mhz: 1e6, megahertz: 1e6,
+      ghz: 1e9, gigahertz: 1e9,
+      thz: 1e12, terahertz: 1e12
+    };
+    const wavelengthToMeters = {
+      nm: 1e-9, nanometer: 1e-9, nanometers: 1e-9,
+      um: 1e-6, micrometer: 1e-6, micrometers: 1e-6,
+      mm: 1e-3, millimeter: 1e-3, millimeters: 1e-3,
+      cm: 1e-2, centimeter: 1e-2, centimeters: 1e-2,
+      m: 1, meter: 1, meters: 1, metre: 1, metres: 1
+    };
+    let frequencyHz;
+    let wavelengthMeters;
+    let energyJoules;
+    let knownValue;
+    if (frequency) {
+      frequencyHz = frequency.value * frequencyToHz[frequency.unit];
+      knownValue = `Frequency: ${formatScientific(frequencyHz)} Hz`;
+    } else if (wavelength) {
+      wavelengthMeters = wavelength.value * wavelengthToMeters[wavelength.unit];
+      frequencyHz = constants.lightSpeed / wavelengthMeters;
+      knownValue = `Wavelength: ${formatScientific(wavelengthMeters)} m`;
+    } else {
+      energyJoules = energy.value * (energy.unit === "ev" ? constants.electronCharge : 1);
+      frequencyHz = energyJoules / constants.planck;
+      knownValue = `Photon energy: ${formatScientific(energyJoules)} J`;
+    }
+    if (!energyJoules) energyJoules = constants.planck * frequencyHz;
+    if (!wavelengthMeters) wavelengthMeters = constants.lightSpeed / frequencyHz;
+    if (![frequencyHz, wavelengthMeters, energyJoules].every(value => Number.isFinite(value) && value > 0)) {
+      return `<p>Use a positive frequency, wavelength, or photon energy with units, such as <code>photon energy at 6e14 Hz</code>.</p>`;
+    }
+    const energyEv = energyJoules / constants.electronCharge;
+    return `
+      <h4>⚛️ Photon Energy Solver</h4>
+      <div class="ai-solver-step"><strong>Constants:</strong> h = 6.62607015 × 10⁻³⁴ J·s, c = 2.99792458 × 10⁸ m/s, 1 eV = 1.602176634 × 10⁻¹⁹ J</div>
+      <div class="ai-solver-step"><strong>Given:</strong> ${knownValue}</div>
+      <div class="ai-solver-step"><strong>Frequency:</strong> f = <strong>${formatScientific(frequencyHz)} Hz</strong></div>
+      <div class="ai-solver-step"><strong>Photon energy:</strong> E = hf = <strong>${formatScientific(energyJoules)} J</strong> = <strong>${energyEv.toFixed(4)} eV</strong></div>
+      <div class="ai-solver-step"><strong>Wavelength:</strong> λ = c/f = <strong>${formatScientific(wavelengthMeters)} m</strong></div>
+    `;
+  }
+
+  return `
+    <h4>⚛️ LearnHub Quantum Physics Solver</h4>
+    <p>I can work through these introductory quantum calculations:</p>
+    <ul>
+      <li>Photon energy, frequency, and wavelength</li>
+      <li>de Broglie wavelength from a particle's mass and speed</li>
+      <li>Hydrogen atom energy levels and transitions</li>
+      <li>Minimum momentum uncertainty from position uncertainty</li>
+    </ul>
+    <div class="ai-solver-step"><strong>Try:</strong><br><code>photon energy at 6e14 Hz</code><br><code>electron de Broglie wavelength at 1e6 m/s</code><br><code>hydrogen transition n=3 to n=2</code><br><code>uncertainty in position 1e-10 m</code></div>
+    <p class="muted">Use positive values and include units. These are educational calculations, not a general-purpose quantum mechanics engine.</p>
+  `;
+}
+
+function solveScientificProblem(inputQuery, subjectContext = currentSubjectName) {
   const q = inputQuery.trim();
   const lower = q.toLowerCase();
+  if (/\b(quantum|photon|de\s*broglie|heisenberg|uncertainty|hydrogen transition|hydrogen energy level)\b/.test(lower)) {
+    return solveQuantumProblem(q);
+  }
 
   // 1. Quadratic Equation: ax^2 + bx + c = 0
   const quadMatch = lower.match(/([+-]?\s*\d*\.?\d*)\s*x\^?2\s*([+-]\s*\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)\s*=\s*0/i)
@@ -1974,6 +2166,34 @@ function solveScientificProblem(inputQuery) {
         <div class="ai-exam-tip-box">
           💡 <strong>WAEC Marking Tip:</strong> In theory exams, you receive 1 Method Mark (M1) for writing the formula and 1 Accuracy Mark (A1) for calculating the correct discriminant.
         </div>
+      `;
+    }
+  }
+
+  // Linear equation: ax + b = c
+  const linearMatch = lower.match(/([+-]?\s*(?:\d+(?:\.\d*)?|\.\d+)?)\s*x\s*([+-]\s*(?:\d+(?:\.\d*)?|\.\d+))?\s*=\s*([+-]?\s*(?:\d+(?:\.\d*)?|\.\d+))/i);
+  if (linearMatch && !/x\s*\^?\s*2/i.test(lower)) {
+    const coefficientText = linearMatch[1].replace(/\s+/g, "");
+    const coefficient = coefficientText === "" || coefficientText === "+"
+      ? 1
+      : coefficientText === "-"
+        ? -1
+        : parseFloat(coefficientText);
+    const constant = linearMatch[2] ? parseFloat(linearMatch[2].replace(/\s+/g, "")) : 0;
+    const rightSide = parseFloat(linearMatch[3].replace(/\s+/g, ""));
+    if (Number.isFinite(coefficient) && coefficient !== 0 && Number.isFinite(constant) && Number.isFinite(rightSide)) {
+      const solution = (rightSide - constant) / coefficient;
+      return `
+        <h4>🔢 Step-by-Step Linear Equation Solver</h4>
+        <div class="ai-solver-step">
+          <strong>Given:</strong> ${escapeAIHtml(linearMatch[0].trim())}<br>
+          <strong>Subtract ${constant} from both sides:</strong> ${coefficient}x = ${rightSide - constant}
+        </div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);">
+          <strong>Divide both sides by ${coefficient}:</strong><br>
+          x = (${rightSide} - ${constant}) / ${coefficient} = <strong>${solution}</strong>
+        </div>
+        <p><strong>Check:</strong> Substitute x = ${solution} into the original equation.</p>
       `;
     }
   }
@@ -2140,7 +2360,7 @@ function solveScientificProblem(inputQuery) {
   if (lower.includes("punnett") || lower.includes("genotype") || lower.includes("phenotype") || lower.includes("heterozygous") || lower.includes("homozygous")) {
     return `
       <h4>🧬 Genetics Problem Guide</h4>
-      <p>For Mendelian inheritance problems in <strong>${topicTitle}</strong>:</p>
+      <p>For Mendelian inheritance problems in <strong>${escapeAIHtml(subjectContext || "this subject")}</strong>:</p>
       <div class="ai-solver-step">
         <strong>Step 1:</strong> Identify parental genotypes (e.g., Tt &times; Tt)
       </div>
@@ -2234,7 +2454,7 @@ function solveScientificProblem(inputQuery) {
   const topicTitle = topic ? topic.title : "this topic";
   return `
     <h4>🔢 Problem Solver Analysis: ${topicTitle}</h4>
-    <p>To solve exam calculations regarding <strong>${topicTitle}</strong> in ${currentSubjectName}:</p>
+    <p>To solve exam calculations regarding <strong>${topicTitle}</strong> in ${escapeAIHtml(subjectContext || "this subject")}:</p>
     <div class="ai-solver-step">
       <strong>Step 1 (Identify Given Data):</strong> Extract all numerical parameters from the question and write their symbols with SI units.
     </div>
@@ -2336,8 +2556,8 @@ function getRelevantLessonLines(query, topic) {
   return [...relevantIndices].sort((a, b) => a - b).slice(0, 6).map(index => lines[index]);
 }
 
-function generateOfflineTutorReply(query, topic, topicTitle, userClass) {
-  const subject = (currentSubjectName || "").toLowerCase();
+function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectContext = currentSubjectName) {
+  const subject = (subjectContext || "").toLowerCase();
   const topicKnowledge = getTopicKnowledge(subject, topicTitle);
   const summaries = Array.isArray(topic?.summary) ? topic.summary : [];
   const objectives = Array.isArray(topic?.objectives) ? topic.objectives : [];
@@ -2447,11 +2667,14 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass) {
   `;
 }
 
-async function generateAIResponse(query, mode = activeAIMode, conversationHistory = []) {
+async function generateAIResponse(query, mode = activeAIMode, conversationHistory = [], subjectContext = currentSubjectName) {
+  if (mode === "quantum") return solveQuantumProblem(query);
+
   const topic = currentSubjectData?.topics ? currentSubjectData.topics[activeTopicIndex] : null;
   const topicTitle = topic ? topic.title : "General Curriculum";
   const userClass = currentUser ? currentUser.class : "Senior Secondary";
   const country = currentUser ? currentUser.country : "Nigeria";
+  const responseSubject = subjectContext || currentSubjectName || "General";
   const qLower = query.toLowerCase();
 
   const aiSettings = getAISettings();
@@ -2474,10 +2697,18 @@ Guidelines:
 - Use prior conversation turns when the student refers to something already discussed.
 - Never give wrong information — if unsure, say so and guide the student to the lesson notes.`;
 
+    const assignmentInstructions = mode === "assignment" ? `
+Assignment help:
+- Explain the reasoning in clear, numbered steps and state the final answer clearly.
+- For maths and science, show the formula or method, substitutions, working, and units where relevant.
+- For writing or other subjects, answer the actual prompt and briefly explain the key points.
+- Do not invent missing information; ask a concise clarification if the prompt is incomplete.
+- Help the student understand the work rather than giving an unexplained answer.` : "";
     const promptText = `Student Class: ${userClass}
-Subject: ${currentSubjectName || "General"}
+Subject: ${responseSubject}
 Current Lesson Topic: ${topicTitle}
 AI Mode: ${mode}
+${assignmentInstructions}
 Student's Question: ${query}
 
 Respond helpfully and concisely. Use Markdown formatting with **bold**, bullet points, and numbered steps where appropriate. Show all working for calculations. End with a follow-up prompt or tip.`;
@@ -2562,8 +2793,40 @@ Respond helpfully and concisely. Use Markdown formatting with **bold**, bullet p
   // 1. SOLVER MODE
   const asksForCalculation = /\b(solve|solved|calculate|calculation|evaluate|compute|work out)\b/.test(qLower);
   const isBareArithmetic = /^[\d\s()+\-*/.^%]+$/.test(query) && /[+\-*/^]/.test(query);
-  if (mode === "solver" || asksForCalculation || isBareArithmetic) {
-    return solveScientificProblem(query);
+  const hasEquationOrNumericExpression = /(?:[a-z]\s*[=<>]\s*[-+]?\d)|(?:\d+\s*[+\-*/^=]\s*\d+)/i.test(query);
+  if (mode === "solver" || asksForCalculation || isBareArithmetic || (mode === "assignment" && hasEquationOrNumericExpression)) {
+    return solveScientificProblem(query, responseSubject);
+  }
+
+  if (mode === "assignment") {
+    const questionKnowledge = getTopicKnowledge(responseSubject.toLowerCase(), query);
+    if (questionKnowledge) {
+      const concepts = questionKnowledge.concepts || [];
+      const formulas = questionKnowledge.formulas || [];
+      return `
+        <h4>📝 Assignment Helper — ${escapeAIHtml(responseSubject)}</h4>
+        <p>Relevant points from LearnHub's built-in topic reference:</p>
+        ${concepts.length ? `<div class="ai-solver-step"><strong>Key concepts:</strong><ul>${concepts.map(item => `<li>${escapeAIHtml(item)}</li>`).join("")}</ul></div>` : ""}
+        ${formulas.length ? `<div class="ai-solver-step"><strong>Useful formula or relationship:</strong><ul>${formulas.map(item => `<li>${escapeAIHtml(item)}</li>`).join("")}</ul></div>` : ""}
+        <p class="muted">Use these points to build your response. For a full open-ended answer, connect an AI provider in Settings.</p>
+      `;
+    }
+    const subjectMatchesLesson = !currentSubjectName
+      || responseSubject.toLowerCase() === currentSubjectName.toLowerCase();
+    const assignmentTopic = subjectMatchesLesson ? topic : null;
+    const assignmentTopicTitle = subjectMatchesLesson ? topicTitle : "General Curriculum";
+    const offlineReply = generateOfflineTutorReply(
+      query,
+      assignmentTopic,
+      assignmentTopicTitle,
+      userClass,
+      responseSubject
+    );
+    return `
+      <h4>📝 Assignment Helper — ${escapeAIHtml(responseSubject)}</h4>
+      <p>Here is help from LearnHub's built-in lesson content. For open-ended questions beyond the available lesson material, connect an AI provider in Settings for a fuller answer.</p>
+      ${offlineReply}
+    `;
   }
 
   // 2. GENERATED EXAM PRACTICE MODE
@@ -2817,6 +3080,9 @@ window.checkInlineQuizAnswer = function(selectedButton, selectedIndex, correctIn
 function setupAITutorActions() {
   const form = document.getElementById("ai-input-form");
   const input = document.getElementById("ai-input-text");
+  const assignmentForm = document.getElementById("ai-assignment-form");
+  const assignmentQuestion = document.getElementById("ai-assignment-question");
+  const assignmentSubject = document.getElementById("ai-assignment-subject");
   const clearBtn = document.getElementById("ai-clear-chat-btn");
   const modesBar = document.getElementById("ai-modes-bar");
   const notesToggle = document.getElementById("ai-saved-notes-toggle-btn");
@@ -2877,6 +3143,7 @@ function setupAITutorActions() {
         const modeMessages = {
           tutor: "Switched to <strong>Concept Tutor Mode</strong> 💬. Ask about this lesson, request a summary, or ask for an example.",
           solver: "Switched to <strong>Step-by-Step Solver Mode</strong> 🔢. Enter an algebraic equation, arithmetic expression, or physics formula to solve with full working!",
+          quantum: "Switched to <strong>Quantum Physics Solver</strong> ⚛️. Try photon energy, de Broglie wavelength, hydrogen transitions, or position-momentum uncertainty.",
           waec: "Switched to <strong>Exam Practice Mode</strong> 📝. Try a question from the lesson bank or a clearly labelled generated practice prompt.",
           quiz: "Switched to <strong>Interactive Quiz Mode</strong> ❓. Click any prompt chip or ask for a test question to evaluate your mastery!",
           mnemonics: "Switched to <strong>Memory Mnemonics Mode</strong> 🧠. Ask for memory acronyms and rhymes to remember formulas effortlessly!"
@@ -2899,6 +3166,17 @@ function setupAITutorActions() {
     if (!query) return;
     input.value = "";
     submitAIUserTurn(query, activeAIMode);
+  });
+
+  assignmentForm?.addEventListener("submit", e => {
+    e.preventDefault();
+    const query = assignmentQuestion?.value.trim() || "";
+    if (!query || !assignmentSubject) return;
+    const subjectContext = assignmentSubject.value === "current"
+      ? currentSubjectName || "General"
+      : assignmentSubject.value;
+    assignmentQuestion.value = "";
+    submitAIUserTurn(query, "assignment", subjectContext);
   });
 
   // Prompt Chips
@@ -3253,14 +3531,18 @@ function setupCalculatorModal() {
   const display = document.getElementById("calc-display");
   const keysContainer = document.querySelector(".calculator-keys");
   const historyContainer = document.getElementById("calc-history");
+  const calculatorCore = window.LearnHubCalculatorCore;
 
   if (!modal || !display || !keysContainer) return;
+  if (!calculatorCore) throw new Error("Calculator tools failed to load.");
 
   let expression = "";
   let lastResult = null;
   let angleMode = "deg"; // "deg" or "rad"
   let memory = 0;
   const history = [];
+  const modeTabs = modal.querySelectorAll("[data-calc-mode]");
+  const modePanels = modal.querySelectorAll("[data-calc-panel]");
 
   function updateDisplay() {
     display.value = expression || "0";
@@ -3284,50 +3566,8 @@ function setupCalculatorModal() {
   }
 
   function evaluateExpression(expr) {
-    try {
-      // Replace calculator symbols with JS equivalents
-      let jsExpr = expr
-        .replace(/×/g, "*")
-        .replace(/÷/g, "/")
-        .replace(/−/g, "-")
-        .replace(/\^/g, "**")
-        .replace(/π/g, "Math.PI")
-        .replace(/e/g, "Math.E")
-        .replace(/(\d+)!/g, (_, n) => factorial(parseInt(n)))
-        .replace(/√(\d+)/g, "Math.sqrt($1)")
-        .replace(/∛(\d+)/g, "Math.cbrt($1)")
-        .replace(/sin⁻¹\(/g, "Math.asin(")
-        .replace(/cos⁻¹\(/g, "Math.acos(")
-        .replace(/tan⁻¹\(/g, "Math.atan(")
-        .replace(/sin\(/g, angleMode === "deg" ? "Math.sin(deg2rad(" : "Math.sin(")
-        .replace(/cos\(/g, angleMode === "deg" ? "Math.cos(deg2rad(" : "Math.cos(")
-        .replace(/tan\(/g, angleMode === "deg" ? "Math.tan(deg2rad(" : "Math.tan(")
-        .replace(/log\(/g, "Math.log10(")
-        .replace(/ln\(/g, "Math.log(")
-        .replace(/(\d+)²/g, "Math.pow($1,2)")
-        .replace(/(\d+)³/g, "Math.pow($1,3)")
-        .replace(/10\^(\d+)/g, "Math.pow(10,$1)")
-        .replace(/e\^(\d+)/g, "Math.exp($1)");
-
-      const result = Function('"use strict"; return (' + jsExpr + ')')();
-      if (typeof result === "number" && !isNaN(result) && isFinite(result)) {
-        return Math.round(result * 1e10) / 1e10;
-      }
-      throw new Error("Invalid result");
-    } catch (e) {
-      throw new Error("Error");
-    }
-  }
-
-  function factorial(n) {
-    if (n < 0 || n > 170 || !Number.isInteger(n)) return NaN;
-    let result = 1;
-    for (let i = 2; i <= n; i++) result *= i;
-    return result;
-  }
-
-  function deg2rad(deg) {
-    return deg * Math.PI / 180;
+    const result = calculatorCore.evaluateExpression(expr, angleMode);
+    return Math.abs(result) < 1e12 ? Math.round(result * 1e10) / 1e10 : result;
   }
 
   function handleKeyAction(action, value) {
@@ -3336,14 +3576,21 @@ function setupCalculatorModal() {
         expression += value;
         break;
       case "decimal":
-        if (!expression.endsWith(".") && !/[.\d]*$/.test(expression.slice(-1))) {
-          expression += ".";
+        if (!expression || /[+\-*/^(,]$/.test(expression)) expression += "0.";
+        else {
+          const currentNumber = expression.match(/(\d*\.?\d*)$/);
+          if (currentNumber && !currentNumber[0].includes(".")) expression += ".";
         }
         break;
       case "operator":
+      case "add":
+      case "subtract":
+      case "multiply":
+      case "divide":
         if (expression && !/[\+\-\*\/\^]$/.test(expression)) {
           const opMap = { add: "+", subtract: "-", multiply: "*", divide: "/", power: "^" };
-          expression += opMap[value] || value;
+          const operator = action === "operator" ? value : action;
+          expression += opMap[operator] || operator;
         }
         break;
       case "equals":
@@ -3403,11 +3650,7 @@ function setupCalculatorModal() {
         expression += "10^(";
         break;
       case "exp":
-        if (value === "EXP") {
-          expression += "e^(";
-        } else {
-          expression += "e^(";
-        }
+        expression += value === "EXP" ? "E" : "e^(";
         break;
       case "reciprocal":
         expression = "1/(" + expression + ")";
@@ -3468,6 +3711,254 @@ function setupCalculatorModal() {
     updateDisplay();
   }
 
+  function getCalculatorField(id) {
+    const field = document.getElementById(id);
+    if (!field) throw new Error("A calculator input is unavailable.");
+    return field;
+  }
+
+  function setCalculatorResult(id, message) {
+    const result = document.getElementById(id);
+    if (result) result.textContent = message;
+  }
+
+  function handleCalculatorTool(id, action) {
+    try {
+      action();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "The calculation could not be completed.";
+      setCalculatorResult(id, message);
+    }
+  }
+
+  function formatCalculatorNumber(value) {
+    if (!Number.isFinite(value)) return String(value);
+    return Number(value.toPrecision(8)).toString();
+  }
+
+  function plotGraph() {
+    handleCalculatorTool("calc-graph-result", () => {
+      const graphExpression = getCalculatorField("calc-graph-expression").value.trim();
+      const minValue = getCalculatorField("calc-graph-min").value.trim();
+      const maxValue = getCalculatorField("calc-graph-max").value.trim();
+      if (!minValue || !maxValue) throw new Error("Enter both x-range values.");
+      const minX = Number(minValue);
+      const maxX = Number(maxValue);
+      const canvas = getCalculatorField("calc-graph-canvas");
+      const context = canvas.getContext("2d");
+      if (!graphExpression) throw new Error("Enter a function of x.");
+      if (!Number.isFinite(minX) || !Number.isFinite(maxX) || maxX <= minX || !Number.isFinite(maxX - minX) || maxX - minX > 1e6) {
+        throw new Error("The maximum x value must be greater than the minimum.");
+      }
+      if (!context) throw new Error("Graph drawing is not supported in this browser.");
+
+      const width = canvas.width;
+      const height = canvas.height;
+      const points = [];
+      const sampleCount = 800;
+      for (let index = 0; index <= sampleCount; index += 1) {
+        const x = minX + (maxX - minX) * index / sampleCount;
+        try {
+          const y = calculatorCore.evaluateExpression(graphExpression, "rad", { x });
+          points.push(Number.isFinite(y) && Math.abs(y) < 1e10 ? { x, y } : null);
+        } catch {
+          points.push(null);
+        }
+      }
+      const magnitudes = points.filter(Boolean).map(point => Math.abs(point.y)).sort((a, b) => a - b);
+      if (!magnitudes.length) throw new Error("This function has no finite values in the selected x range.");
+
+      const percentile = magnitudes[Math.floor((magnitudes.length - 1) * 0.95)] || 1;
+      const rawLimit = Math.max(1, percentile * 1.15);
+      const scale = Math.pow(10, Math.floor(Math.log10(rawLimit)));
+      const normalizedLimit = rawLimit / scale;
+      const yLimit = (normalizedLimit <= 1 ? 1 : normalizedLimit <= 2 ? 2 : normalizedLimit <= 5 ? 5 : 10) * scale;
+      const xToCanvas = x => (x - minX) / (maxX - minX) * width;
+      const yToCanvas = y => (yLimit - y) / (2 * yLimit) * height;
+      const style = getComputedStyle(document.documentElement);
+      const gridColor = style.getPropertyValue("--border").trim() || "#cbd5e1";
+      const axisColor = style.getPropertyValue("--text-muted").trim() || "#64748b";
+      const curveColor = style.getPropertyValue("--primary").trim() || "#475569";
+
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = style.getPropertyValue("--card").trim() || "#ffffff";
+      context.fillRect(0, 0, width, height);
+      context.font = "12px system-ui, sans-serif";
+      context.lineWidth = 1;
+      context.strokeStyle = gridColor;
+      context.fillStyle = axisColor;
+      for (let division = 0; division <= 10; division += 1) {
+        const x = division * width / 10;
+        const y = division * height / 10;
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x, height);
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+        context.stroke();
+        context.fillText(formatCalculatorNumber(minX + (maxX - minX) * division / 10), x + 3, height - 17);
+        context.fillText(formatCalculatorNumber(yLimit - 2 * yLimit * division / 10), 3, y + 3);
+      }
+
+      context.strokeStyle = axisColor;
+      context.lineWidth = 1.5;
+      if (minX <= 0 && maxX >= 0) {
+        const zeroX = xToCanvas(0);
+        context.beginPath();
+        context.moveTo(zeroX, 0);
+        context.lineTo(zeroX, height);
+        context.stroke();
+      }
+      context.beginPath();
+      context.moveTo(0, yToCanvas(0));
+      context.lineTo(width, yToCanvas(0));
+      context.stroke();
+
+      context.beginPath();
+      context.strokeStyle = curveColor;
+      context.lineWidth = 2.5;
+      let isDrawing = false;
+      let previousPoint = null;
+      const roots = [];
+      points.forEach(point => {
+        if (!point || Math.abs(point.y) > yLimit * 1.5) {
+          isDrawing = false;
+          previousPoint = null;
+          return;
+        }
+        if (previousPoint && previousPoint.y * point.y < 0) {
+          const root = previousPoint.x - previousPoint.y * (point.x - previousPoint.x) / (point.y - previousPoint.y);
+          if (!roots.some(existing => Math.abs(existing - root) < (maxX - minX) / sampleCount * 2)) roots.push(root);
+        } else if (point.y === 0 && !roots.some(existing => Math.abs(existing - point.x) < 1e-6)) {
+          roots.push(point.x);
+        }
+        if (!isDrawing || (previousPoint && Math.abs(point.y - previousPoint.y) > yLimit * 1.5)) {
+          context.moveTo(xToCanvas(point.x), yToCanvas(point.y));
+        } else {
+          context.lineTo(xToCanvas(point.x), yToCanvas(point.y));
+        }
+        isDrawing = true;
+        previousPoint = point;
+      });
+      context.stroke();
+      roots.sort((a, b) => a - b);
+      setCalculatorResult(
+        "calc-graph-result",
+        roots.length
+          ? `Approximate x-intercepts: ${roots.map(root => formatCalculatorNumber(root)).join(", ")}`
+          : "No x-intercepts detected in the selected range."
+      );
+    });
+  }
+
+  function runMatrixOperation() {
+    handleCalculatorTool("calc-matrix-result", () => {
+      const operation = getCalculatorField("calc-matrix-operation").value;
+      const matrixA = calculatorCore.parseMatrix(getCalculatorField("calc-matrix-a").value);
+      const needsMatrixB = ["add", "subtract", "multiply"].includes(operation);
+      const matrixB = needsMatrixB ? calculatorCore.parseMatrix(getCalculatorField("calc-matrix-b").value) : null;
+      const result = calculatorCore.calculateMatrix(matrixA, matrixB, operation);
+      const formatted = Array.isArray(result)
+        ? result.map(row => row.map(formatCalculatorNumber).join("\t")).join("\n")
+        : formatCalculatorNumber(result);
+      setCalculatorResult("calc-matrix-result", formatted);
+    });
+  }
+
+  function updateMatrixInputs() {
+    const operation = document.getElementById("calc-matrix-operation")?.value;
+    const matrixB = document.getElementById("calc-matrix-b");
+    if (matrixB) matrixB.disabled = !["add", "subtract", "multiply"].includes(operation);
+  }
+
+  function updateFractionInputs() {
+    const operation = document.getElementById("calc-fraction-operation")?.value;
+    ["calc-fraction-b-numerator", "calc-fraction-b-denominator"].forEach(id => {
+      const field = document.getElementById(id);
+      if (field) field.disabled = operation === "simplify";
+    });
+  }
+
+  function convertBaseValue() {
+    handleCalculatorTool("calc-base-result", () => {
+      const result = calculatorCore.convertIntegerBase(
+        getCalculatorField("calc-base-value").value,
+        Number(getCalculatorField("calc-base-from").value),
+        Number(getCalculatorField("calc-base-to").value)
+      );
+      setCalculatorResult(
+        "calc-base-result",
+        `Base ${getCalculatorField("calc-base-to").value}: ${result.converted}\nDecimal value: ${result.decimal}`
+      );
+    });
+  }
+
+  function calculateDataStatistics() {
+    handleCalculatorTool("calc-statistics-result", () => {
+      const rawValues = getCalculatorField("calc-stat-values").value.trim();
+      const tokens = rawValues.split(/[,\s]+/).filter(Boolean);
+      const values = tokens.map(Number);
+      const statistics = calculatorCore.calculateStatistics(values);
+      const mode = statistics.modes.length
+        ? statistics.modes.map(formatCalculatorNumber).join(", ")
+        : "None (all values occur once)";
+      setCalculatorResult("calc-statistics-result", [
+        `Count: ${statistics.count}`,
+        `Sum: ${formatCalculatorNumber(statistics.sum)}`,
+        `Mean: ${formatCalculatorNumber(statistics.mean)}`,
+        `Median: ${formatCalculatorNumber(statistics.median)}`,
+        `Mode: ${mode}`,
+        `Range: ${formatCalculatorNumber(statistics.range)}`,
+        `Population variance: ${formatCalculatorNumber(statistics.populationVariance)}`,
+        `Population standard deviation: ${formatCalculatorNumber(statistics.populationStandardDeviation)}`
+      ].join("\n"));
+    });
+  }
+
+  function calculateEventProbability() {
+    handleCalculatorTool("calc-probability-result", () => {
+      const favorableInput = getCalculatorField("calc-prob-favorable").value;
+      const totalInput = getCalculatorField("calc-prob-total").value;
+      if (!favorableInput.trim() || !totalInput.trim()) throw new Error("Enter both outcome counts.");
+      const result = calculatorCore.calculateProbability(Number(favorableInput), Number(totalInput));
+      setCalculatorResult(
+        "calc-probability-result",
+        `Probability: ${formatCalculatorNumber(result.ratio)}\nPercentage: ${formatCalculatorNumber(result.percentage)}%`
+      );
+    });
+  }
+
+  function calculateFractionOperation() {
+    handleCalculatorTool("calc-fraction-result", () => {
+      const operation = getCalculatorField("calc-fraction-operation").value;
+      const readInteger = (id, label) => {
+        const value = getCalculatorField(id).value.trim();
+        if (!/^[+-]?\d+$/.test(value)) throw new Error(`${label} must be a whole number.`);
+        return value;
+      };
+      const result = calculatorCore.calculateFraction(
+        readInteger("calc-fraction-a-numerator", "Numerator A"),
+        readInteger("calc-fraction-a-denominator", "Denominator A"),
+        operation,
+        operation === "simplify" ? "0" : readInteger("calc-fraction-b-numerator", "Numerator B"),
+        operation === "simplify" ? "1" : readInteger("calc-fraction-b-denominator", "Denominator B")
+      );
+      const exact = result.denominator === "1" ? result.numerator : `${result.numerator}/${result.denominator}`;
+      const decimal = result.decimal === null ? "outside decimal range" : formatCalculatorNumber(result.decimal);
+      setCalculatorResult("calc-fraction-result", `Simplified result: ${exact}\nDecimal: ${decimal}`);
+    });
+  }
+
+  function convertNotation() {
+    handleCalculatorTool("calc-notation-result", () => {
+      const result = calculatorCore.convertScientificNotation(getCalculatorField("calc-notation-value").value);
+      setCalculatorResult(
+        "calc-notation-result",
+        `Scientific notation: ${result.scientific}\nDecimal form: ${result.decimal}`
+      );
+    });
+  }
+
   function openModal() {
     modal.classList.add("show");
     display.focus();
@@ -3476,6 +3967,32 @@ function setupCalculatorModal() {
   function closeModal() {
     modal.classList.remove("show");
   }
+
+  modeTabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      const selectedMode = tab.dataset.calcMode;
+      modeTabs.forEach(item => {
+        const selected = item === tab;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-selected", String(selected));
+      });
+      modePanels.forEach(panel => {
+        panel.hidden = panel.dataset.calcPanel !== selectedMode;
+      });
+    });
+  });
+
+  document.getElementById("calc-graph-plot")?.addEventListener("click", plotGraph);
+  document.getElementById("calc-matrix-run")?.addEventListener("click", runMatrixOperation);
+  document.getElementById("calc-base-convert")?.addEventListener("click", convertBaseValue);
+  document.getElementById("calc-statistics-run")?.addEventListener("click", calculateDataStatistics);
+  document.getElementById("calc-probability-run")?.addEventListener("click", calculateEventProbability);
+  document.getElementById("calc-fraction-run")?.addEventListener("click", calculateFractionOperation);
+  document.getElementById("calc-notation-convert")?.addEventListener("click", convertNotation);
+  document.getElementById("calc-matrix-operation")?.addEventListener("change", updateMatrixInputs);
+  document.getElementById("calc-fraction-operation")?.addEventListener("change", updateFractionInputs);
+  updateMatrixInputs();
+  updateFractionInputs();
 
   openBtn?.addEventListener("click", openModal);
   closeBtn?.addEventListener("click", closeModal);
@@ -3486,6 +4003,8 @@ function setupCalculatorModal() {
   // Keyboard support
   document.addEventListener("keydown", (e) => {
     if (!modal.classList.contains("show")) return;
+    if (e.key === "Escape") { closeModal(); return; }
+    if (e.target instanceof HTMLElement && e.target.matches("input:not(#calc-display), textarea, select")) return;
     const key = e.key;
     if (/[0-9]/.test(key)) handleKeyAction("digit", key);
     else if (key === ".") handleKeyAction("decimal");
@@ -3495,7 +4014,6 @@ function setupCalculatorModal() {
     else if (key === "/") handleKeyAction("operator", "divide");
     else if (key === "^") handleKeyAction("power");
     else if (key === "Enter" || key === "=") { e.preventDefault(); handleKeyAction("equals"); }
-    else if (key === "Escape") closeModal();
     else if (key === "Backspace") handleKeyAction("backspace");
     else if (key === "(") handleKeyAction("paren");
     else if (key === ")") handleKeyAction("paren");

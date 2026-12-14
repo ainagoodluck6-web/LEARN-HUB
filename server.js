@@ -308,6 +308,7 @@ app.use((req, res, next) => {
 
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "asset", "index.html")));
 app.get("/contact", (req, res) => res.sendFile(path.join(__dirname, "asset", "contact.html")));
+app.get("/videos", (req, res) => res.sendFile(path.join(__dirname, "asset", "videos.html")));
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "admin", "index.html")));
 app.use("/asset", express.static(path.join(__dirname, "asset"), { fallthrough: false, maxAge: "1h" }));
 app.use("/admin", express.static(path.join(__dirname, "admin"), { index: false, maxAge: "1h" }));

@@ -1,6 +1,21 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { validateCurriculum, validateProfile, validateStudentState } = require("./server");
+const { app, validateCurriculum, validateProfile, validateStudentState } = require("./server");
+
+test("serves the video library at /videos", async t => {
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise(resolve => server.once("listening", resolve));
+  t.after(() => new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  }));
+
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/videos`);
+  const html = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(html, /<title>Video Library — LearnHub<\/title>/);
+  assert.match(html, /href="\/asset\/style\.css\?v=4\.0\.2"/);
+});
 
 test("validates student profiles and normalizes email", () => {
   const profile = validateProfile({

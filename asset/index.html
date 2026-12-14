@@ -6,7 +6,7 @@
   <title>LearnHub — Modern Multi-National Learning Platform</title>
   <meta name="description" content="Comprehensive curriculum-aligned digital learning platform for Nigerian secondary & primary schools and international curricula with notes, CBT quizzes, and assignments.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <link rel="stylesheet" href="/asset/style.css?v=3.0.2">
+  <link rel="stylesheet" href="/asset/style.css?v=4.0.2">
 </head>
 <body>
 
@@ -47,8 +47,8 @@
     </div>
 
     <div class="nav-actions">
-      <!-- Scientific Calculator -->
-      <button id="nav-calculator-btn" class="secondary sm" title="Scientific Calculator">
+      <!-- Math and Science Calculator -->
+      <button id="nav-calculator-btn" class="secondary sm" title="Math and science calculator">
         <span>🧮</span> Calculator
       </button>
 
@@ -130,8 +130,8 @@
               <h3>Key Features</h3>
               <ul class="feature-list">
                 <li><strong>📚 Full Curriculum:</strong> Nursery to University, 24 topics per subject per class</li>
-                <li><strong>🤖 LearnHub AI V3.0:</strong> Five tutor modes, study plans, guided practice, revision advice, and saved notes</li>
-                <li><strong>🧮 Scientific Calculator:</strong> Built-in for math & science calculations</li>
+                <li><strong>🤖 LearnHub AI V4.0:</strong> Six tutor modes, assignment help, quantum calculations, study plans, guided practice, revision advice, and saved notes</li>
+                <li><strong>🧮 Advanced Calculator:</strong> Graphing, matrices, fractions, conversions, statistics, probability, and scientific functions</li>
                 <li><strong>⏱️ CBT Practice:</strong> WAEC/NECO/JAMB format with instant rationale</li>
                 <li><strong>📝 Assignments:</strong> Auto-evaluated with rubric feedback</li>
                 <li><strong>💡 Flashcards:</strong> Spaced-repetition revision</li>
@@ -152,7 +152,7 @@
               <ul class="achievement-list">
                 <li><span class="achieve-number">50+</span> Subjects across all educational levels</li>
                 <li><span class="achieve-number">24</span> Topics per subject per class (full year)</li>
-                <li><span class="achieve-number">5</span> AI modes with offline solver engine</li>
+                <li><span class="achieve-number">6</span> AI modes with an offline quantum solver</li>
                 <li><span class="achieve-number">30+</span> Science topics in knowledge base</li>
                 <li><span class="achieve-number">100%</span> Curriculum-aligned (Nigeria, Ghana, UK, US, Kenya)</li>
                 <li><span class="achieve-number">0</span> External dependencies for core features</li>
@@ -658,14 +658,14 @@
                   <div class="editor-block">
                     <div class="editor-label">
                       <span>CSS3 Stylesheet</span>
-                      <span style="font-size: 0.72rem; color: #06b6d4;">style.css</span>
+                      <span style="font-size: 0.72rem; color: var(--primary);">style.css</span>
                     </div>
                     <textarea id="playground-css" class="code-editor" spellcheck="false" placeholder="/* Write your CSS styling here */"></textarea>
                   </div>
                   <div class="editor-block">
                     <div class="editor-label">
                       <span>JavaScript (ES6+)</span>
-                      <span style="font-size: 0.72rem; color: #f59e0b;">script.js</span>
+                      <span style="font-size: 0.72rem; color: var(--accent);">script.js</span>
                     </div>
                     <textarea id="playground-js" class="code-editor" spellcheck="false" placeholder="// Write your JavaScript logic here"></textarea>
                   </div>
@@ -689,7 +689,7 @@
                 <div style="display: flex; align-items: center; gap: 0.75rem;">
                   <div style="font-size: 2.2rem;">🤖</div>
                   <div>
-                    <h3 style="margin: 0;">LearnHub AI Study Assistant <span class="ai-version-badge">V3.0</span></h3>
+                    <h3 style="margin: 0;">LearnHub AI Study Assistant <span class="ai-version-badge">V4.0</span></h3>
                     <p class="muted" style="margin: 0.2rem 0 0 0; font-size: 0.88rem;">Curriculum help, personalized study plans, guided practice, progress-based revision, and saved notes.</p>
                   </div>
                 </div>
@@ -704,7 +704,7 @@
                 <span class="model-badge local" id="ai-model-badge">
                   <span class="model-dot"></span>
                   <span id="ai-model-name">LearnHub built-in tutor (offline)</span>
-                  <span class="model-capabilities" id="ai-model-capabilities">Offline · Study plans · Guided practice · Revision advice</span>
+                  <span class="model-capabilities" id="ai-model-capabilities">Offline · Quantum calculations · Study plans · Revision advice</span>
                 </span>
                 <button type="button" id="ai-model-info-btn" class="icon-btn sm" title="About LearnHub AI">ℹ️</button>
               </div>
@@ -713,12 +713,13 @@
               <div class="ai-modes-bar" id="ai-modes-bar">
                 <button type="button" class="ai-mode-pill active" data-mode="tutor">💬 Concept Tutor</button>
                 <button type="button" class="ai-mode-pill" data-mode="solver">🔢 Step-by-Step Solver</button>
+                <button type="button" class="ai-mode-pill" data-mode="quantum">⚛️ Quantum Solver</button>
                 <button type="button" class="ai-mode-pill" data-mode="waec">📝 Exam Practice</button>
                 <button type="button" class="ai-mode-pill" data-mode="quiz">❓ Quiz Me</button>
                 <button type="button" class="ai-mode-pill" data-mode="mnemonics">🧠 Memory Mnemonics</button>
               </div>
 
-              <div class="ai-v3-toolbar" role="group" aria-label="LearnHub AI V3 study tools">
+              <div class="ai-v4-toolbar" role="group" aria-label="LearnHub AI V4 study tools">
                 <label class="ai-tool-control" for="ai-plan-days">
                   <span>Plan length</span>
                   <select id="ai-plan-days">
@@ -756,16 +757,47 @@
                 <button class="ai-prompt-chip" data-prompt="List the learning goals for this lesson.">🎯 Show learning goals</button>
                 <button class="ai-prompt-chip" data-prompt="Solve a step-by-step sample calculation for this topic.">🔢 Step-by-step solved calculation</button>
                 <button class="ai-prompt-chip" data-prompt="Give me an exam practice question based on this lesson.">📝 Exam practice question</button>
+                <button class="ai-prompt-chip" data-prompt="Calculate the photon energy for a frequency of 6e14 Hz.">⚛️ Photon energy example</button>
                 <button class="ai-prompt-chip" data-prompt="Test my knowledge with an interactive question on this topic!">❓ Test me with a question</button>
                 <button class="ai-prompt-chip" data-prompt="Give me a memorable acronym or mnemonic to remember this.">🧠 Memory mnemonic</button>
               </div>
+
+              <form id="ai-assignment-form" class="ai-assignment-panel">
+                <div class="ai-assignment-heading">
+                  <div>
+                    <strong>📝 Assignment Helper</strong>
+                    <p>Enter a maths problem or another assignment question for guided help.</p>
+                  </div>
+                  <label class="ai-tool-control" for="ai-assignment-subject">
+                    <span>Subject</span>
+                    <select id="ai-assignment-subject">
+                      <option value="current">Current lesson subject</option>
+                      <option value="Mathematics">Mathematics</option>
+                      <option value="Physics">Physics</option>
+                      <option value="Chemistry">Chemistry</option>
+                      <option value="Biology">Biology</option>
+                      <option value="English">English</option>
+                      <option value="History">History</option>
+                      <option value="Geography">Geography</option>
+                      <option value="Economics">Economics</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </label>
+                </div>
+                <textarea id="ai-assignment-question" rows="3" maxlength="4000" required aria-label="Assignment question"
+                  placeholder="Paste or type your assignment question here..."></textarea>
+                <div class="ai-assignment-footer">
+                  <span>Get a clear explanation and working, not just an answer.</span>
+                  <button type="submit" class="primary">Help me solve it&nbsp; ➤</button>
+                </div>
+              </form>
 
               <!-- Chat Message History -->
               <div id="ai-chat-box" class="ai-chat-box" role="log" aria-live="polite" aria-relevant="additions text">
                 <div class="ai-message ai">
                   <div style="font-size: 1.5rem;">🤖</div>
                   <div class="ai-bubble">
-                    I'm LearnHub AI V3.0, your study partner. I can explain lessons, build a study plan, give hints before practice answers, recommend what to revise, and save useful replies as notes.
+                    I'm LearnHub AI V4.0, your study partner. I can help with assignments, explain lessons, solve introductory quantum calculations, build a study plan, give hints before practice answers, recommend what to revise, and save useful replies as notes.
                   </div>
                 </div>
               </div>
@@ -937,12 +969,13 @@
         <button type="button" id="close-ai-model-modal-btn" class="ai-model-modal-close" title="Close">&times;</button>
       </div>
       <div class="ai-model-modal-body">
-        <p style="font-size:.9rem;line-height:1.6;margin-bottom:.75rem;">LearnHub AI V3.0 is a <strong>LearnHub study assistant</strong>. Its built-in tools run in your browser and use the selected curriculum and your saved learning progress without an API key. It is not a separately trained generative language model, so open-ended answers are limited to the built-in content and tools.</p>
+        <p style="font-size:.9rem;line-height:1.6;margin-bottom:.75rem;">LearnHub AI V4.0 is a <strong>LearnHub study assistant</strong>. Its built-in tools run in your browser and use the selected curriculum and your saved learning progress without an API key. It is not a separately trained generative language model, so open-ended answers are limited to the built-in content and tools.</p>
         
         <h4>🎯 Study modes</h4>
         <ul>
           <li><strong>💬 Concept Tutor:</strong> Lesson-based summaries, key ideas, and examples</li>
           <li><strong>🔢 Step-by-Step Solver:</strong> Supported arithmetic and science calculations</li>
+          <li><strong>⚛️ Quantum Solver:</strong> Photon energy, de Broglie wavelength, hydrogen transitions, and position-momentum uncertainty</li>
           <li><strong>📝 Exam Practice:</strong> Lesson-bank questions or clearly labelled original practice—not official past-paper extracts</li>
           <li><strong>❓ Quiz Me:</strong> Interactive curriculum multiple-choice questions when available</li>
           <li><strong>🧠 Memory Mnemonics:</strong> Subject-based memory aids</li>
@@ -951,8 +984,9 @@
         <h4>📚 Built-in learning content</h4>
         <p>Responses use the selected lesson where it provides notes, summaries, objectives, flashcards, or questions. For broader generative conversation, you can optionally connect Gemini or an OpenAI-compatible provider in Settings; that requires your own provider API key and an internet connection.</p>
 
-        <h4>✨ V3.0 study tools</h4>
+        <h4>✨ V4.0 study tools</h4>
         <ul>
+          <li><strong>📝 Assignment Helper:</strong> Enter a question, choose a subject, and get worked help from built-in materials or a connected AI provider.</li>
           <li><strong>🗓️ Personalized study planner:</strong> Build a 7-, 14-, or 30-day plan from your selected subject and lesson topics.</li>
           <li><strong>💡 Hint-first practice:</strong> Reveal a lesson-based hint before you answer, then review the explanation.</li>
           <li><strong>🎯 Progress-based revision:</strong> Find incomplete lessons and topics with lower quiz scores.</li>
@@ -984,15 +1018,27 @@
     <div class="calculator-modal-dialog">
       <div class="calculator-modal-header">
         <h3 id="calculator-modal-title" style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
-          <span>🧮</span> Scientific Calculator
+          <span>🧮</span> LearnHub Calculator
         </h3>
         <button type="button" id="close-calculator-btn" class="icon-btn" title="Close Calculator">&times;</button>
       </div>
       <div class="calculator-modal-body">
-        <div class="calculator-display">
-          <input type="text" id="calc-display" readonly placeholder="0" spellcheck="false">
+        <div class="calculator-mode-tabs" role="tablist" aria-label="Calculator tools">
+          <button type="button" class="calculator-mode-tab active" role="tab" aria-selected="true" aria-controls="calc-panel-scientific" data-calc-mode="scientific">Scientific</button>
+          <button type="button" class="calculator-mode-tab" role="tab" aria-selected="false" aria-controls="calc-panel-graph" data-calc-mode="graph">Graph</button>
+          <button type="button" class="calculator-mode-tab" role="tab" aria-selected="false" aria-controls="calc-panel-matrix" data-calc-mode="matrix">Matrices</button>
+          <button type="button" class="calculator-mode-tab" role="tab" aria-selected="false" aria-controls="calc-panel-base" data-calc-mode="base">Number systems</button>
+          <button type="button" class="calculator-mode-tab" role="tab" aria-selected="false" aria-controls="calc-panel-statistics" data-calc-mode="statistics">Statistics &amp; probability</button>
+          <button type="button" class="calculator-mode-tab" role="tab" aria-selected="false" aria-controls="calc-panel-fractions" data-calc-mode="fractions">Fractions</button>
+          <button type="button" class="calculator-mode-tab" role="tab" aria-selected="false" aria-controls="calc-panel-notation" data-calc-mode="notation">Scientific notation</button>
         </div>
-        <div class="calculator-keys">
+
+        <section id="calc-panel-scientific" class="calculator-mode-panel" data-calc-panel="scientific" role="tabpanel">
+          <p class="calc-panel-intro">Evaluate expressions with powers, roots, logarithms, and trigonometry.</p>
+          <div class="calculator-display">
+            <input type="text" id="calc-display" readonly placeholder="0" spellcheck="false" aria-label="Scientific calculator display">
+          </div>
+          <div class="calculator-keys">
           <!-- Row 1: Functions -->
           <button class="calc-key func" data-action="clear">C</button>
           <button class="calc-key func" data-action="backspace">⌫</button>
@@ -1057,8 +1103,137 @@
           <button class="calc-key num wide" data-action="digit" data-value="0">0</button>
           <button class="calc-key func" data-action="sign">±</button>
           <button class="calc-key func wide" data-action="history">History</button>
-        </div>
-        <div class="calculator-history" id="calc-history" style="display: none;"></div>
+          </div>
+          <div class="calculator-history" id="calc-history" style="display: none;"></div>
+        </section>
+
+        <section id="calc-panel-graph" class="calculator-mode-panel calc-tool-panel" data-calc-panel="graph" role="tabpanel" hidden>
+          <p class="calc-panel-intro">Plot a function of x in radians and inspect its approximate x-intercepts.</p>
+          <div class="calc-tool-grid calc-graph-controls">
+            <label class="calc-tool-field" for="calc-graph-expression">Function y = f(x)
+              <input id="calc-graph-expression" type="text" value="x^2" maxlength="160" spellcheck="false">
+            </label>
+            <label class="calc-tool-field" for="calc-graph-min">Minimum x
+              <input id="calc-graph-min" type="number" value="-10" step="any">
+            </label>
+            <label class="calc-tool-field" for="calc-graph-max">Maximum x
+              <input id="calc-graph-max" type="number" value="10" step="any">
+            </label>
+          </div>
+          <button type="button" id="calc-graph-plot" class="primary">Plot function</button>
+          <canvas id="calc-graph-canvas" class="calc-graph-canvas" width="800" height="360" role="img" aria-label="Graph of the entered function"></canvas>
+          <div id="calc-graph-result" class="calc-tool-result" role="status" aria-live="polite">Enter a function and select Plot function.</div>
+        </section>
+
+        <section id="calc-panel-matrix" class="calculator-mode-panel calc-tool-panel" data-calc-panel="matrix" role="tabpanel" hidden>
+          <p class="calc-panel-intro">Enter one row per line; separate values with commas or spaces. Supports matrices up to 6 × 6.</p>
+          <div class="calc-tool-grid">
+            <label class="calc-tool-field" for="calc-matrix-a">Matrix A
+              <textarea id="calc-matrix-a" rows="3" placeholder="1, 2&#10;3, 4"></textarea>
+            </label>
+            <label class="calc-tool-field" for="calc-matrix-b">Matrix B
+              <textarea id="calc-matrix-b" rows="3" placeholder="5, 6&#10;7, 8"></textarea>
+            </label>
+          </div>
+          <div class="calc-tool-actions">
+            <label class="calc-tool-field" for="calc-matrix-operation">Operation
+              <select id="calc-matrix-operation">
+                <option value="add">Add A + B</option>
+                <option value="subtract">Subtract A - B</option>
+                <option value="multiply">Multiply A × B</option>
+                <option value="determinant">Determinant of A</option>
+                <option value="inverse">Inverse of A</option>
+              </select>
+            </label>
+            <button type="button" id="calc-matrix-run" class="primary">Calculate matrix</button>
+          </div>
+          <pre id="calc-matrix-result" class="calc-tool-result" role="status" aria-live="polite">Result will appear here.</pre>
+        </section>
+
+        <section id="calc-panel-base" class="calculator-mode-panel calc-tool-panel" data-calc-panel="base" role="tabpanel" hidden>
+          <p class="calc-panel-intro">Convert signed integers between binary, octal, decimal, and hexadecimal.</p>
+          <div class="calc-tool-grid calc-base-controls">
+            <label class="calc-tool-field" for="calc-base-value">Integer
+              <input id="calc-base-value" type="text" placeholder="e.g. 255 or FF" spellcheck="false">
+            </label>
+            <label class="calc-tool-field" for="calc-base-from">From base
+              <select id="calc-base-from">
+                <option value="10">Decimal (10)</option>
+                <option value="2">Binary (2)</option>
+                <option value="8">Octal (8)</option>
+                <option value="16">Hexadecimal (16)</option>
+              </select>
+            </label>
+            <label class="calc-tool-field" for="calc-base-to">To base
+              <select id="calc-base-to">
+                <option value="16">Hexadecimal (16)</option>
+                <option value="10">Decimal (10)</option>
+                <option value="2">Binary (2)</option>
+                <option value="8">Octal (8)</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" id="calc-base-convert" class="primary">Convert number</button>
+          <div id="calc-base-result" class="calc-tool-result" role="status" aria-live="polite">Converted value will appear here.</div>
+        </section>
+
+        <section id="calc-panel-statistics" class="calculator-mode-panel calc-tool-panel" data-calc-panel="statistics" role="tabpanel" hidden>
+          <label class="calc-tool-field" for="calc-stat-values">Data set
+            <textarea id="calc-stat-values" rows="2" placeholder="e.g. 4, 7, 7, 9, 12"></textarea>
+          </label>
+          <button type="button" id="calc-statistics-run" class="primary">Calculate statistics</button>
+          <div id="calc-statistics-result" class="calc-tool-result" role="status" aria-live="polite">Mean, median, mode, range, population variance, and standard deviation will appear here.</div>
+          <div class="calc-tool-divider"></div>
+          <strong>Simple probability</strong>
+          <div class="calc-tool-grid calc-probability-controls">
+            <label class="calc-tool-field" for="calc-prob-favorable">Favorable outcomes
+              <input id="calc-prob-favorable" type="number" min="0" step="any">
+            </label>
+            <label class="calc-tool-field" for="calc-prob-total">Total outcomes
+              <input id="calc-prob-total" type="number" min="0" step="any">
+            </label>
+          </div>
+          <button type="button" id="calc-probability-run" class="secondary">Calculate probability</button>
+          <div id="calc-probability-result" class="calc-tool-result" role="status" aria-live="polite">Enter the favorable and total outcomes.</div>
+        </section>
+
+        <section id="calc-panel-fractions" class="calculator-mode-panel calc-tool-panel" data-calc-panel="fractions" role="tabpanel" hidden>
+          <p class="calc-panel-intro">Perform exact arithmetic with integer fractions and simplify the result.</p>
+          <div class="calc-tool-grid calc-fraction-grid">
+            <label class="calc-tool-field" for="calc-fraction-a-numerator">Numerator A
+              <input id="calc-fraction-a-numerator" type="number" step="1" value="1">
+            </label>
+            <label class="calc-tool-field" for="calc-fraction-a-denominator">Denominator A
+              <input id="calc-fraction-a-denominator" type="number" step="1" value="2">
+            </label>
+            <label class="calc-tool-field" for="calc-fraction-operation">Operation
+              <select id="calc-fraction-operation">
+                <option value="add">Add</option>
+                <option value="subtract">Subtract</option>
+                <option value="multiply">Multiply</option>
+                <option value="divide">Divide</option>
+                <option value="simplify">Simplify A</option>
+              </select>
+            </label>
+            <label class="calc-tool-field" for="calc-fraction-b-numerator">Numerator B
+              <input id="calc-fraction-b-numerator" type="number" step="1" value="1">
+            </label>
+            <label class="calc-tool-field" for="calc-fraction-b-denominator">Denominator B
+              <input id="calc-fraction-b-denominator" type="number" step="1" value="3">
+            </label>
+          </div>
+          <button type="button" id="calc-fraction-run" class="primary">Calculate fraction</button>
+          <div id="calc-fraction-result" class="calc-tool-result" role="status" aria-live="polite">Exact fraction and decimal result will appear here.</div>
+        </section>
+
+        <section id="calc-panel-notation" class="calculator-mode-panel calc-tool-panel" data-calc-panel="notation" role="tabpanel" hidden>
+          <p class="calc-panel-intro">Convert between ordinary decimal form and normalized scientific notation.</p>
+          <label class="calc-tool-field" for="calc-notation-value">Number
+            <input id="calc-notation-value" type="text" placeholder="e.g. 0.00042, 4.2e-4, or 4.2 × 10^-4" spellcheck="false">
+          </label>
+          <button type="button" id="calc-notation-convert" class="primary">Convert notation</button>
+          <div id="calc-notation-result" class="calc-tool-result" role="status" aria-live="polite">Scientific and decimal forms will appear here.</div>
+        </section>
       </div>
     </div>
   </div>
@@ -1067,7 +1242,8 @@
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="/asset/curriculum.js"></script>
-  <script src="/asset/app.js?v=3.0.2"></script>
+  <script src="/asset/curriculum.js?v=4.0.4"></script>
+  <script src="/asset/calculator-core.js?v=4.0.2"></script>
+  <script src="/asset/app.js?v=4.0.3"></script>
 </body>
 </html>
