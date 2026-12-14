@@ -45,7 +45,7 @@ npm.cmd start
 
 Open `http://localhost:3000` for students and `http://localhost:3000/admin` for the administrator console. Do not open the HTML files directly from disk; authentication and data storage require the Node.js server.
 
-The admin console includes platform metrics, student profile and account-status management, curriculum overrides, learning analytics, and registration/announcement settings. Changes to a curriculum override apply to matching student profiles.
+The admin console includes platform metrics, student profile and account-status management, a contact-message inbox, curriculum overrides, learning analytics, and registration/announcement settings. Messages submitted through `/contact` are stored in MySQL and visible to signed-in administrators under **Contact messages**; admins can reply using their email app or delete messages. LearnHub does not send an automatic email reply.
 
 ## Calculator
 

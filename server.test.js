@@ -1,8 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { app, validateCurriculum, validateProfile, validateStudentState } = require("./server");
+const { app, validateContactMessage, validateCurriculum, validateProfile, validateStudentState } = require("./server");
 
-test("serves the video library at /videos", async t => {
+test("serves video and contact pages with their shared stylesheet", async t => {
   const server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   t.after(() => new Promise((resolve, reject) => {
@@ -15,6 +15,52 @@ test("serves the video library at /videos", async t => {
   assert.equal(response.status, 200);
   assert.match(html, /<title>Video Library — LearnHub<\/title>/);
   assert.match(html, /href="\/asset\/style\.css\?v=4\.0\.2"/);
+
+  const contactResponse = await fetch(`http://127.0.0.1:${server.address().port}/contact`);
+  const contactHtml = await contactResponse.text();
+  assert.equal(contactResponse.status, 200);
+  assert.match(contactHtml, /href="\/asset\/style\.css\?v=4\.0\.2"/);
+
+  const stylesheetResponse = await fetch(`http://127.0.0.1:${server.address().port}/asset/style.css?v=4.0.2`);
+  assert.equal(stylesheetResponse.status, 200);
+  assert.match(stylesheetResponse.headers.get("content-type"), /text\/css/);
+
+  const adminResponse = await fetch(`http://127.0.0.1:${server.address().port}/admin`);
+  assert.equal(adminResponse.status, 200);
+  const adminSlashResponse = await fetch(`http://127.0.0.1:${server.address().port}/admin/`);
+  assert.equal(adminSlashResponse.status, 200);
+
+  const privateInboxResponse = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/contact-messages`);
+  assert.equal(privateInboxResponse.status, 401);
+
+  const invalidMessageResponse = await fetch(`http://127.0.0.1:${server.address().port}/api/contact`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Student", email: "not-an-email", subject: "other", message: "Help" })
+  });
+  assert.equal(invalidMessageResponse.status, 400);
+});
+
+test("validates contact message fields", () => {
+  assert.deepEqual(validateContactMessage({
+    name: "Student",
+    email: "STUDENT@example.com",
+    subject: "technical",
+    message: "I need help signing in."
+  }), {
+    name: "Student",
+    email: "student@example.com",
+    subject: "technical",
+    message: "I need help signing in."
+  });
+  assert.throws(
+    () => validateContactMessage({ name: "Student", email: "student@example.com", subject: "unknown", message: "Help" }),
+    error => error.status === 400 && /valid contact topic/.test(error.message)
+  );
+  assert.throws(
+    () => validateContactMessage({ name: "Student", email: "student@example.com", subject: "other", message: "x".repeat(5001) }),
+    error => error.status === 400 && /Message/.test(error.message)
+  );
 });
 
 test("validates student profiles and normalizes email", () => {

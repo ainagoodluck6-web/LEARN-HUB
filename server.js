@@ -14,6 +14,7 @@ const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 const cookieName = "learnhub_session";
 const sessionLifetimeSeconds = 60 * 60 * 24 * 14;
+const contactSubjects = new Set(["account", "curriculum", "technical", "partnership", "feedback", "other"]);
 const pool = mysql.createPool({
   host: process.env.DB_HOST || "127.0.0.1",
   port: Number(process.env.DB_PORT || 3306),
@@ -72,6 +73,20 @@ function validateProfile(body) {
       ? body.stream.trim().slice(0, 160)
       : "All Subjects"
   };
+}
+
+function validateContactMessage(body) {
+  const name = requireString(body.name, "Name", 120);
+  const email = requireString(body.email, "Email", 254).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new ApiError(400, "Enter a valid email address.");
+  }
+  const subject = requireString(body.subject, "Subject", 32);
+  if (!contactSubjects.has(subject)) {
+    throw new ApiError(400, "Select a valid contact topic.");
+  }
+  const message = requireString(body.message, "Message", 5000);
+  return { name, email, subject, message };
 }
 
 function validateStudentState(input) {
@@ -292,6 +307,13 @@ const authRateLimit = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many sign-in attempts. Please wait and try again." }
 });
+const contactRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many contact messages. Please try again later." }
+});
 
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
@@ -314,6 +336,18 @@ app.use("/asset", express.static(path.join(__dirname, "asset"), { fallthrough: f
 app.use("/admin", express.static(path.join(__dirname, "admin"), { index: false, maxAge: "1h" }));
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
+
+app.post("/api/contact", contactRateLimit, asyncRoute(async (req, res) => {
+  const contact = validateContactMessage(req.body || {});
+  const [result] = await pool.execute(
+    "INSERT INTO contact_messages (name, email, subject, message) VALUES (?, ?, ?, ?)",
+    [contact.name, contact.email, contact.subject, contact.message]
+  );
+  res.status(201).json({
+    id: Number(result.insertId),
+    message: "Your message was submitted to the LearnHub admin inbox."
+  });
+}));
 
 app.get("/api/platform-config", asyncRoute(async (req, res) => {
   const [rows] = await pool.query("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN ('registration_open', 'platform_message')");
@@ -581,6 +615,31 @@ app.patch("/api/admin/students/:id", requireAuth, requireAdmin, asyncRoute(async
   res.json({ student: safeUser(rows[0]) });
 }));
 
+app.get("/api/admin/contact-messages", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT id, name, email, subject, message, created_at
+     FROM contact_messages ORDER BY created_at DESC, id DESC LIMIT 200`
+  );
+  res.json({
+    messages: rows.map(row => ({
+      id: Number(row.id),
+      name: row.name,
+      email: row.email,
+      subject: row.subject,
+      message: row.message,
+      createdAt: row.created_at
+    }))
+  });
+}));
+
+app.delete("/api/admin/contact-messages/:id", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) throw new ApiError(400, "Invalid contact message ID.");
+  const [result] = await pool.execute("DELETE FROM contact_messages WHERE id = ?", [id]);
+  if (!result.affectedRows) throw new ApiError(404, "Contact message not found.");
+  res.json({ ok: true });
+}));
+
 function validateCurriculum(body) {
   const topics = typeof body.topics === "string" ? parseJson(body.topics, null) : body.topics;
   if (!Array.isArray(topics) || topics.length === 0 || topics.length > 500) {
@@ -730,6 +789,7 @@ if (require.main === module) {
 module.exports = {
   app,
   validateProfile,
+  validateContactMessage,
   validateStudentState,
   validateCurriculum,
   start

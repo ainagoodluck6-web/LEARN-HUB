@@ -6,7 +6,7 @@
   <title>Contact Us — LearnHub</title>
   <meta name="description" content="Get in touch with the LearnHub team. We're here to help with questions about your account, curriculum, or technical support.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <link rel="stylesheet" href="style.css?v=4.0.2">
+  <link rel="stylesheet" href="/asset/style.css?v=4.0.2">
   <style>
     .contact-page {
       min-height: 100vh;
@@ -445,6 +445,7 @@
       <!-- RIGHT: CONTACT FORM -->
       <div class="contact-form-card">
         <h2>Send Us a Message</h2>
+        <p class="muted">Messages are saved in the administrator inbox. Replies are handled by email.</p>
 
         <div id="form-alert" class="alert-box error"></div>
 
@@ -452,11 +453,11 @@
           <div class="form-row">
             <div class="form-group">
               <label for="contact-name">Full Name</label>
-              <input type="text" id="contact-name" placeholder="e.g. Chinedu Okafor" required>
+              <input type="text" id="contact-name" placeholder="e.g. Chinedu Okafor" maxlength="120" required>
             </div>
             <div class="form-group">
               <label for="contact-email">Email Address</label>
-              <input type="email" id="contact-email" placeholder="you@example.com" required>
+              <input type="email" id="contact-email" placeholder="you@example.com" maxlength="254" required>
             </div>
           </div>
 
@@ -475,7 +476,7 @@
 
           <div class="form-group">
             <label for="contact-message">Message</label>
-            <textarea id="contact-message" placeholder="Describe your question or issue in detail..." required></textarea>
+            <textarea id="contact-message" placeholder="Describe your question or issue in detail..." maxlength="5000" required></textarea>
           </div>
 
           <button type="submit" class="submit-btn" id="contact-submit-btn">
@@ -486,7 +487,7 @@
         <div class="form-success" id="form-success">
           <div class="success-icon">✅</div>
           <h3>Message Sent!</h3>
-          <p>Thank you for reaching out. We'll get back to you at your email address within 24 hours.</p>
+          <p>Your message is saved in the administrator inbox. An admin can reply to the email address you provided.</p>
           <button onclick="document.getElementById('contact-form').style.display='block'; document.getElementById('form-success').style.display='none';" class="submit-btn" style="margin-top:1.25rem; max-width: 200px; margin-left: auto; margin-right: auto;">Send Another</button>
         </div>
       </div>
@@ -554,7 +555,7 @@
     const alertBox = document.getElementById("form-alert");
     const submitBtn = document.getElementById("contact-submit-btn");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const subject = document.getElementById("contact-subject").value;
       if (!subject) {
@@ -566,14 +567,30 @@
       submitBtn.disabled = true;
       submitBtn.innerHTML = "<span>⏳</span> Sending...";
 
-      // Simulate sending (replace with real API call if you add a backend endpoint)
-      setTimeout(() => {
+      try {
+        const response = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: document.getElementById("contact-name").value.trim(),
+            email: document.getElementById("contact-email").value.trim(),
+            subject,
+            message: document.getElementById("contact-message").value.trim()
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || `Request failed (${response.status}).`);
+
+        form.reset();
         form.style.display = "none";
         successBox.style.display = "block";
+      } catch (error) {
+        alertBox.textContent = error.message || "Your message could not be sent. Please try again.";
+        alertBox.style.display = "block";
+      } finally {
         submitBtn.disabled = false;
         submitBtn.innerHTML = "<span>📤</span> Send Message";
-        form.reset();
-      }, 1200);
+      }
     });
   </script>
 

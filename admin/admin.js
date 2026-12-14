@@ -1,8 +1,16 @@
 const loginScreen = document.getElementById("login-screen");
 const adminApp = document.getElementById("admin-app");
 const pageError = document.getElementById("page-error");
-const state = { students: [], overrides: [], activeView: "overview" };
+const state = { students: [], messages: [], overrides: [], activeView: "overview" };
 let toastTimer;
+const contactSubjectLabels = {
+  account: "Account & Login Issues",
+  curriculum: "Curriculum & Content",
+  technical: "Technical Support",
+  partnership: "School Partnership",
+  feedback: "Feedback & Suggestions",
+  other: "Other"
+};
 
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -43,6 +51,12 @@ function dateLabel(value) {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
+function dateTimeLabel(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+}
+
 function studentRows(students, includeActions) {
   if (!students.length) return '<div class="empty-state">No students found.</div>';
   return `<table><thead><tr><th>Student</th><th>Country</th><th>Class</th><th>Status</th>${includeActions ? "<th>Joined</th><th>Action</th>" : ""}</tr></thead><tbody>${students.map(student => `
@@ -53,6 +67,24 @@ function studentRows(students, includeActions) {
       <td><span class="status-pill ${student.status === "suspended" ? "suspended" : ""}">${escapeHtml(student.status)}</span></td>
       ${includeActions ? `<td>${dateLabel(student.createdAt)}</td><td><button class="table-action" type="button" data-edit-student="${Number(student.id)}">Edit</button></td>` : ""}
     </tr>`).join("")}</tbody></table>`;
+}
+
+function renderContactMessages(messages) {
+  if (!messages.length) return '<div class="empty-state">No contact messages yet.</div>';
+  return messages.map(message => `
+    <article class="contact-message-card">
+      <div class="contact-message-heading">
+        <div>
+          <h3>${escapeHtml(contactSubjectLabels[message.subject] || message.subject)}</h3>
+          <div class="contact-message-meta">${escapeHtml(message.name)} · <a href="mailto:${escapeHtml(message.email)}">${escapeHtml(message.email)}</a></div>
+        </div>
+        <time class="contact-message-meta">${escapeHtml(dateTimeLabel(message.createdAt))}</time>
+      </div>
+      <p class="contact-message-body">${escapeHtml(message.message)}</p>
+      <div class="contact-message-actions">
+        <button class="table-action" type="button" data-delete-contact-message="${Number(message.id)}">Delete</button>
+      </div>
+    </article>`).join("");
 }
 
 async function loadOverview() {
@@ -72,6 +104,12 @@ async function loadStudents(search = "") {
   const data = await api(`/api/admin/students?search=${encodeURIComponent(search)}`);
   state.students = data.students || [];
   document.getElementById("students-table").innerHTML = studentRows(state.students, true);
+}
+
+async function loadContactMessages() {
+  const data = await api("/api/admin/contact-messages");
+  state.messages = data.messages || [];
+  document.getElementById("contact-messages").innerHTML = renderContactMessages(state.messages);
 }
 
 function renderCurricula() {
@@ -152,6 +190,7 @@ async function loadView(view) {
   try {
     if (view === "overview") await loadOverview();
     if (view === "students") await loadStudents(document.getElementById("student-search").value.trim());
+    if (view === "messages") await loadContactMessages();
     if (view === "curriculum") await loadCurriculum();
     if (view === "analytics") await loadAnalytics();
     if (view === "settings") await loadSettings();
@@ -246,6 +285,18 @@ document.getElementById("recent-students").addEventListener("click", event => {
   if (!button) return;
   const student = state.students.find(item => Number(item.id) === Number(button.dataset.editStudent));
   if (student) editStudent(student);
+});
+
+document.getElementById("contact-messages").addEventListener("click", async event => {
+  const button = event.target.closest("[data-delete-contact-message]");
+  if (!button || !window.confirm("Delete this contact message permanently?")) return;
+  try {
+    await api(`/api/admin/contact-messages/${encodeURIComponent(button.dataset.deleteContactMessage)}`, { method: "DELETE" });
+    await loadContactMessages();
+    showToast("Contact message deleted.");
+  } catch (error) {
+    pageError.textContent = error.message;
+  }
 });
 
 document.getElementById("student-form").addEventListener("submit", async event => {

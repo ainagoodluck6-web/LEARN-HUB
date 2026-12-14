@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#334155">
   <title>LearnHub Admin</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <link rel="stylesheet" href="/admin/admin.css?v=4.0.2">
-  <script src="/admin/admin.js" defer></script>
+  <link rel="stylesheet" href="/admin/admin.css?v=4.0.3">
+  <script src="/admin/admin.js?v=4.0.3" defer></script>
 </head>
 <body>
   <main id="login-screen" class="login-layout">
@@ -33,6 +33,7 @@
       <nav class="side-nav" aria-label="Admin sections">
         <button class="nav-link active" type="button" data-view="overview"><span>◫</span> Overview</button>
         <button class="nav-link" type="button" data-view="students"><span>♙</span> Students</button>
+        <button class="nav-link" type="button" data-view="messages"><span>✉</span> Contact messages</button>
         <button class="nav-link" type="button" data-view="curriculum"><span>▤</span> Curriculum</button>
         <button class="nav-link" type="button" data-view="analytics"><span>⌁</span> Analytics</button>
         <button class="nav-link" type="button" data-view="settings"><span>⚙</span> Settings</button>
@@ -76,6 +77,17 @@
           </form>
           <div id="students-table" class="table-wrap"></div>
           <p class="muted table-note">Showing up to 300 matching student accounts.</p>
+        </div>
+      </section>
+
+      <section id="view-messages" class="view-section" hidden>
+        <div class="section-heading">
+          <div><h2>Contact inbox</h2><p class="muted">Messages submitted from the public contact page.</p></div>
+          <button class="button button-secondary" type="button" data-refresh>↻ Refresh</button>
+        </div>
+        <div class="panel">
+          <div id="contact-messages" class="contact-message-list"></div>
+          <p class="muted table-note">Showing the latest 200 messages. Delete messages when they are no longer needed.</p>
         </div>
       </section>
 
