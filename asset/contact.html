@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us — LearnHub</title>
+  <meta name="description" content="Get in touch with the LearnHub team. We're here to help with questions about your account, curriculum, or technical support.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .contact-page {
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .contact-topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .contact-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+    }
+
+    .contact-brand .logo-badge {
+      font-size: 1.6rem;
+    }
+
+    .contact-brand .brand-title {
+      font-family: var(--font-heading);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .contact-hero {
+      background: var(--primary-gradient);
+      color: white;
+      text-align: center;
+      padding: 4rem 2rem 3rem;
+    }
+
+    .contact-hero h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      margin: 0 0 0.75rem;
+    }
+
+    .contact-hero p {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      margin: 0;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .contact-body {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem;
+      width: 100%;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    @media (max-width: 700px) {
+      .contact-grid { grid-template-columns: 1fr; }
+    }
+
+    .contact-info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .contact-info-card h2 {
+      font-family: var(--font-heading);
+      font-size: 1.2rem;
+      margin: 0 0 1.5rem;
+      color: var(--text-main);
+    }
+
+    .info-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .info-item:last-child { margin-bottom: 0; }
+
+    .info-icon {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .info-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      margin-bottom: 0.2rem;
+    }
+
+    .info-value {
+      font-size: 0.95rem;
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .info-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5rem 0;
+    }
+
+    .social-links {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .social-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+
+    .social-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .contact-form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .contact-form-card h2 {
+      font-family: var(--font-heading);
+      font-size: 1.2rem;
+      margin: 0 0 1.5rem;
+      color: var(--text-main);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 500px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 0.65rem 0.9rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-family: var(--font-main);
+      transition: var(--transition);
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 130px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--primary-gradient);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: var(--font-main);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .submit-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .form-success {
+      display: none;
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+
+    .form-success .success-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-success h3 {
+      font-family: var(--font-heading);
+      color: var(--success);
+      margin: 0 0 0.5rem;
+    }
+
+    .form-success p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .alert-box {
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .alert-box.error {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .contact-footer {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+
+    .contact-footer a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .faq-section {
+      margin-top: 3rem;
+    }
+
+    .faq-section h2 {
+      font-family: var(--font-heading);
+      font-size: 1.4rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: var(--text-main);
+    }
+
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .faq-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .faq-card h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin: 0 0 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .faq-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body class="contact-page">
+
+  <!-- TOP NAV -->
+  <header class="contact-topbar">
+    <a href="/" class="contact-brand">
+      <span class="logo-badge">🎓</span>
+      <span class="brand-title">LearnHub</span>
+    </a>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <button id="theme-toggle" class="icon-btn" title="Toggle Dark/Light Mode" aria-label="Toggle Dark/Light Mode">
+        <span id="theme-icon">🌙</span>
+      </button>
+      <a href="/" class="button secondary sm" style="text-decoration:none; padding: 0.45rem 1rem; border-radius: var(--radius-full); border: 1.5px solid var(--border); font-size: 0.88rem; font-weight: 600; color: var(--text-main); background: var(--bg-soft);">← Back to LearnHub</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="contact-hero">
+    <h1>📬 Contact Us</h1>
+    <p>Have a question, feedback, or need support? We'd love to hear from you.</p>
+  </section>
+
+  <!-- MAIN BODY -->
+  <div class="contact-body">
+    <div class="contact-grid">
+
+      <!-- LEFT: CONTACT INFO -->
+      <div class="contact-info-card">
+        <h2>Get in Touch</h2>
+
+        <div class="info-item">
+          <div class="info-icon">📧</div>
+          <div>
+            <div class="info-label">Email Support</div>
+            <div class="info-value">support@learnhub.ng</div>
+            <div class="info-sub">We reply within 24 hours</div>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <div class="info-icon">📞</div>
+          <div>
+            <div class="info-label">Phone / WhatsApp</div>
+            <div class="info-value"><a href="tel:+2348131333727" style="color: var(--text-main); text-decoration: none;">08131333727</a></div>
+            <div class="info-sub">Call or WhatsApp us anytime</div>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <div class="info-icon">🕐</div>
+          <div>
+            <div class="info-label">Support Hours</div>
+            <div class="info-value">Monday – Friday, 8am – 6pm</div>
+            <div class="info-sub">West Africa Time (WAT, UTC+1)</div>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <div class="info-icon">🌍</div>
+          <div>
+            <div class="info-label">Serving Students In</div>
+            <div class="info-value">Nigeria, Ghana, Kenya, UK, US</div>
+            <div class="info-sub">Curriculum-aligned for each country</div>
+          </div>
+        </div>
+
+        <div class="info-item">
+          <div class="info-icon">🏫</div>
+          <div>
+            <div class="info-label">School Partnerships</div>
+            <div class="info-value">partnerships@learnhub.ng</div>
+            <div class="info-sub">For school or institutional accounts</div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="info-label" style="margin-bottom: 0.75rem;">Follow Us</div>
+        <div class="social-links">
+          <a href="#" class="social-btn">𝕏 Twitter</a>
+          <a href="#" class="social-btn">📘 Facebook</a>
+          <a href="#" class="social-btn">📸 Instagram</a>
+          <a href="#" class="social-btn">▶️ YouTube</a>
+        </div>
+      </div>
+
+      <!-- RIGHT: CONTACT FORM -->
+      <div class="contact-form-card">
+        <h2>Send Us a Message</h2>
+
+        <div id="form-alert" class="alert-box error"></div>
+
+        <form id="contact-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contact-name">Full Name</label>
+              <input type="text" id="contact-name" placeholder="e.g. Chinedu Okafor" required>
+            </div>
+            <div class="form-group">
+              <label for="contact-email">Email Address</label>
+              <input type="email" id="contact-email" placeholder="you@example.com" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="contact-subject">Subject</label>
+            <select id="contact-subject" required>
+              <option value="">Select a topic...</option>
+              <option value="account">Account & Login Issues</option>
+              <option value="curriculum">Curriculum & Content</option>
+              <option value="technical">Technical Support</option>
+              <option value="partnership">School Partnership</option>
+              <option value="feedback">Feedback & Suggestions</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="contact-message">Message</label>
+            <textarea id="contact-message" placeholder="Describe your question or issue in detail..." required></textarea>
+          </div>
+
+          <button type="submit" class="submit-btn" id="contact-submit-btn">
+            <span>📤</span> Send Message
+          </button>
+        </form>
+
+        <div class="form-success" id="form-success">
+          <div class="success-icon">✅</div>
+          <h3>Message Sent!</h3>
+          <p>Thank you for reaching out. We'll get back to you at your email address within 24 hours.</p>
+          <button onclick="document.getElementById('contact-form').style.display='block'; document.getElementById('form-success').style.display='none';" class="submit-btn" style="margin-top:1.25rem; max-width: 200px; margin-left: auto; margin-right: auto;">Send Another</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FAQ SECTION -->
+    <div class="faq-section">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-grid">
+        <div class="faq-card">
+          <h4>🔐 I forgot my password</h4>
+          <p>Currently, password resets are handled by an administrator. Contact us with your registered email and we'll help you regain access.</p>
+        </div>
+        <div class="faq-card">
+          <h4>📚 Can I change my class or stream?</h4>
+          <p>Yes! After logging in, click your class badge in the top bar or the "Switch Class / Track" button on your dashboard.</p>
+        </div>
+        <div class="faq-card">
+          <h4>🌍 Is LearnHub free to use?</h4>
+          <p>Yes, LearnHub is free for all students. Create an account and start learning immediately with full access to all curriculum content.</p>
+        </div>
+        <div class="faq-card">
+          <h4>📱 Does it work on mobile?</h4>
+          <p>LearnHub is fully responsive and works on phones, tablets, and desktops. It also supports offline use after the first load.</p>
+        </div>
+        <div class="faq-card">
+          <h4>🏫 Can my school use LearnHub?</h4>
+          <p>Absolutely. Email us at partnerships@learnhub.ng for information about school accounts and institutional access.</p>
+        </div>
+        <div class="faq-card">
+          <h4>🤖 How does LearnHub AI work?</h4>
+          <p>The built-in AI tutor works offline using lesson content. You can also connect Google Gemini or any OpenAI-compatible API for extended responses.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="contact-footer">
+    <p>© 2025 LearnHub · <a href="/">Home</a> · <a href="/contact">Contact</a> · <a href="/admin">Admin</a></p>
+  </footer>
+
+  <script>
+    // Dark/Light mode toggle
+    const themeToggle = document.getElementById("theme-toggle");
+    const themeIcon = document.getElementById("theme-icon");
+    const html = document.documentElement;
+
+    const saved = localStorage.getItem("learnhub_theme") || "light";
+    html.setAttribute("data-theme", saved);
+    themeIcon.textContent = saved === "dark" ? "☀️" : "🌙";
+
+    themeToggle.addEventListener("click", () => {
+      const current = html.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      themeIcon.textContent = next === "dark" ? "☀️" : "🌙";
+      localStorage.setItem("learnhub_theme", next);
+    });
+
+    // Contact form submission
+    const form = document.getElementById("contact-form");
+    const successBox = document.getElementById("form-success");
+    const alertBox = document.getElementById("form-alert");
+    const submitBtn = document.getElementById("contact-submit-btn");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const subject = document.getElementById("contact-subject").value;
+      if (!subject) {
+        alertBox.textContent = "Please select a subject.";
+        alertBox.style.display = "block";
+        return;
+      }
+      alertBox.style.display = "none";
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = "<span>⏳</span> Sending...";
+
+      // Simulate sending (replace with real API call if you add a backend endpoint)
+      setTimeout(() => {
+        form.style.display = "none";
+        successBox.style.display = "block";
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = "<span>📤</span> Send Message";
+        form.reset();
+      }, 1200);
+    });
+  </script>
+
+</body>
+</html>

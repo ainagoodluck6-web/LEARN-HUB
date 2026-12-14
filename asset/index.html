@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LearnHub — Modern Multi-National Learning Platform</title>
+  <meta name="description" content="Comprehensive curriculum-aligned digital learning platform for Nigerian secondary & primary schools and international curricula with notes, CBT quizzes, and assignments.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="/asset/style.css?v=3.0.2">
+</head>
+<body>
+
+  <!-- ================= LOADING SCREEN ================= -->
+  <div id="app-loading-screen" class="app-loading-screen">
+    <div class="loading-content">
+      <div class="loading-logo-ring">
+        <div class="loading-logo-badge">🎓</div>
+        <svg class="loading-ring-svg" viewBox="0 0 120 120">
+          <circle class="loading-ring-track" cx="60" cy="60" r="54"/>
+          <circle class="loading-ring-fill" cx="60" cy="60" r="54"/>
+        </svg>
+      </div>
+      <h1 class="loading-brand">LearnHub</h1>
+      <p class="loading-tagline">Curriculum • Quizzes • Assignments • Videos</p>
+      <div class="loading-bar-wrap">
+        <div class="loading-bar-fill" id="loading-bar-fill"></div>
+      </div>
+      <p class="loading-status" id="loading-status">Initialising your classroom...</p>
+      <div class="loading-facts">
+        <div class="loading-fact active" id="fact-0">📚 50+ subjects across all educational levels</div>
+        <div class="loading-fact" id="fact-1">🤖 AI tutor works offline — no internet needed</div>
+        <div class="loading-fact" id="fact-2">🎥 Hundreds of curriculum-aligned video lessons</div>
+        <div class="loading-fact" id="fact-3">🏆 Earn XP, streaks and badges as you learn</div>
+        <div class="loading-fact" id="fact-4">🌍 Aligned to Nigeria, Ghana, Kenya, UK &amp; US curricula</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOP NAVIGATION BAR ================= -->
+  <header class="topbar">
+    <div class="brand-container">
+      <div class="logo-badge">🎓</div>
+      <div>
+        <span class="brand-title">LearnHub</span>
+        <span class="brand-tagline">Curriculum • Quizzes • Assignments</span>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Scientific Calculator -->
+      <button id="nav-calculator-btn" class="secondary sm" title="Scientific Calculator">
+        <span>🧮</span> Calculator
+      </button>
+
+      <!-- Science Pioneers Modal Trigger -->
+      <button id="nav-pioneers-btn" class="secondary sm" title="Famous Science Pioneers & Experts Gallery">
+        <span>🔬</span> Science Pioneers
+      </button>
+
+      <!-- Contact Link -->
+      <a href="/contact" class="secondary sm" style="text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem; padding:0.4rem 0.85rem; border-radius:var(--radius-full); border:1.5px solid var(--border); font-size:0.85rem; font-weight:600; color:var(--text-main); background:var(--bg-soft);">
+        <span>📬</span> Contact
+      </a>
+
+      <!-- Videos Link -->
+      <a href="/videos" class="secondary sm" style="text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem; padding:0.4rem 0.85rem; border-radius:var(--radius-full); border:1.5px solid var(--border); font-size:0.85rem; font-weight:600; color:var(--text-main); background:var(--bg-soft);">
+        <span>🎥</span> Videos
+      </a>
+
+      <!-- Dark / Light Mode Toggle -->
+      <button id="theme-toggle" class="icon-btn" title="Toggle Dark/Light Mode" aria-label="Toggle Dark/Light Mode">
+        <span id="theme-icon">🌙</span>
+      </button>
+
+      <!-- Authenticated Student Chips -->
+      <div id="nav-student-chips" style="display: none; align-items: center; gap: 0.5rem;">
+        <div class="stat-chip streak" title="Learning Streak">
+          <span>🔥</span> <span id="nav-streak">3 Days</span>
+        </div>
+        <div class="stat-chip xp" title="Total Experience Points">
+          <span>⭐</span> <span id="nav-xp">0 XP</span>
+        </div>
+        <button id="profile-edit-btn" class="secondary sm" title="Edit Educational Level / Class">
+          <span id="nav-country-flag">🇳🇬</span> <span id="nav-class-badge">SSS 1</span> ▾
+        </button>
+        <button id="logout-button" class="outline sm">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="platform-announcement" class="platform-announcement" role="status" hidden></div>
+
+  <!-- ================= AUTHENTICATION SCREEN ================= -->
+  <section id="auth-screen" class="screen">
+    <div class="auth-wrapper">
+      <div class="auth-header">
+        <h1>Welcome to LearnHub</h1>
+        <p>Curriculum-aligned mastery, interactive CBT tests & assignments tailored to your country's educational system.</p>
+      </div>
+
+      <!-- LearnHub Mission, Vision & Features -->
+      <div class="learn-hub-showcase">
+        <div class="showcase-grid">
+          <article class="showcase-card mission">
+            <div class="showcase-image">
+              <img src="https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=250&fit=crop" alt="Students learning together" loading="lazy">
+            </div>
+            <div class="showcase-content">
+              <div class="showcase-icon">🎯</div>
+              <h3>Our Mission</h3>
+              <p>To democratize quality education by providing every student, regardless of location or background, with curriculum-aligned learning tools, AI-powered tutoring, and examination preparation that builds confidence and academic excellence.</p>
+            </div>
+          </article>
+          <article class="showcase-card vision">
+            <div class="showcase-image">
+              <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=400&h=250&fit=crop" alt="Global education vision" loading="lazy">
+            </div>
+            <div class="showcase-content">
+              <div class="showcase-icon">🌍</div>
+              <h3>Our Vision</h3>
+              <p>A world where every learner has instant access to personalized, syllabus-matched education — bridging the gap between classroom teaching and individual mastery through technology.</p>
+            </div>
+          </article>
+          <article class="showcase-card features">
+            <div class="showcase-image">
+              <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=250&fit=crop" alt="Modern learning features" loading="lazy">
+            </div>
+            <div class="showcase-content">
+              <div class="showcase-icon">⚡</div>
+              <h3>Key Features</h3>
+              <ul class="feature-list">
+                <li><strong>📚 Full Curriculum:</strong> Nursery to University, 24 topics per subject per class</li>
+                <li><strong>🤖 LearnHub AI V3.0:</strong> Five tutor modes, study plans, guided practice, revision advice, and saved notes</li>
+                <li><strong>🧮 Scientific Calculator:</strong> Built-in for math & science calculations</li>
+                <li><strong>⏱️ CBT Practice:</strong> WAEC/NECO/JAMB format with instant rationale</li>
+                <li><strong>📝 Assignments:</strong> Auto-evaluated with rubric feedback</li>
+                <li><strong>💡 Flashcards:</strong> Spaced-repetition revision</li>
+                <li><strong>🔬 Science Pioneers:</strong> Scientist bios, discoveries & quotes</li>
+                <li><strong>📊 Progress Tracking:</strong> XP, streaks, lesson completion</li>
+                <li><strong>🌙 Dark Mode:</strong> Comfortable study anytime</li>
+                <li><strong>📱 Offline-First:</strong> Works without internet after first load</li>
+              </ul>
+            </div>
+          </article>
+          <article class="showcase-card achievements">
+            <div class="showcase-image">
+              <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=400&h=250&fit=crop" alt="Achievement and success" loading="lazy">
+            </div>
+            <div class="showcase-content">
+              <div class="showcase-icon">🏆</div>
+              <h3>Achievements</h3>
+              <ul class="achievement-list">
+                <li><span class="achieve-number">50+</span> Subjects across all educational levels</li>
+                <li><span class="achieve-number">24</span> Topics per subject per class (full year)</li>
+                <li><span class="achieve-number">5</span> AI modes with offline solver engine</li>
+                <li><span class="achieve-number">30+</span> Science topics in knowledge base</li>
+                <li><span class="achieve-number">100%</span> Curriculum-aligned (Nigeria, Ghana, UK, US, Kenya)</li>
+                <li><span class="achieve-number">0</span> External dependencies for core features</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Sign Up / Sign In Tab Switcher -->
+      <div class="auth-tabs">
+        <button type="button" id="show-signup" class="auth-tab-btn active">Create Account</button>
+        <button type="button" id="show-login" class="auth-tab-btn">Sign In</button>
+      </div>
+
+      <!-- SIGN UP FORM -->
+      <form id="signup-form">
+        <div class="form-grid">
+          <!-- Full Name -->
+          <div>
+            <label for="signup-name">Full Name</label>
+            <input type="text" id="signup-name" placeholder="e.g. Chinedu Okafor" required autocomplete="name">
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label for="signup-email">Email Address</label>
+            <input type="email" id="signup-email" placeholder="student@example.com" required autocomplete="email">
+          </div>
+
+          <!-- Password -->
+          <div class="form-full">
+            <label for="signup-password">Password (minimum 8 characters)</label>
+            <input type="password" id="signup-password" minlength="8" placeholder="At least 8 characters" required autocomplete="new-password">
+          </div>
+
+          <!-- Country Selection -->
+          <div class="form-full">
+            <label for="signup-country">Country / Educational System</label>
+            <select id="signup-country" required>
+              <option value="Nigeria">🇳🇬 Nigeria (NERDC / WAEC / NECO / JAMB)</option>
+              <option value="Ghana">🇬🇭 Ghana (GES / NaCCA / WASSCE)</option>
+              <option value="United Kingdom">🇬🇧 United Kingdom (GCSE / A-Levels)</option>
+              <option value="United States">🇺🇸 United States (K-12 Common Core / AP)</option>
+              <option value="Kenya">🇰🇪 Kenya (CBC 2-6-3-3-3 / KPSEA)</option>
+            </select>
+            <div id="system-info-pill" class="system-info-pill">
+              6-3-3-4 System (NERDC / WAEC / NECO / JAMB curriculum)
+            </div>
+          </div>
+
+          <!-- Educational Level Selection -->
+          <div>
+            <label for="signup-level">Education Level</label>
+            <select id="signup-level" required>
+              <option value="Senior Secondary (SSS)">Senior Secondary (SSS)</option>
+              <option value="Junior Secondary (JSS)">Junior Secondary (JSS)</option>
+              <option value="Primary School">Primary School</option>
+            </select>
+          </div>
+
+          <!-- Class Selection -->
+          <div>
+            <label for="signup-class">Class / Grade</label>
+            <select id="signup-class" required>
+              <option value="SSS 1">SSS 1</option>
+              <option value="SSS 2">SSS 2</option>
+              <option value="SSS 3">SSS 3</option>
+            </select>
+          </div>
+
+          <!-- Stream / Department Selection (Dynamic) -->
+          <div id="stream-container" class="form-full">
+            <label for="signup-stream">Subject Stream / Department</label>
+            <select id="signup-stream">
+              <option value="All Subjects">All Subjects (Standard 9-10+ Subjects)</option>
+              <option value="Science">Science (Physics, Chemistry, Biology, Math...)</option>
+              <option value="Commercial / Business">Commercial (Accounting, Commerce, Economics...)</option>
+              <option value="Arts & Humanities">Arts (Literature, Government, Civic...)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="primary auth-submit-btn">
+          <span>🚀</span> Create Account & Start Learning
+        </button>
+      </form>
+
+      <!-- SIGN IN FORM -->
+      <form id="login-form" style="display: none;">
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <div>
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" placeholder="student@example.com" required autocomplete="email">
+          </div>
+
+          <div>
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+        </div>
+
+        <button type="submit" class="primary auth-submit-btn">
+          <span>🔐</span> Sign In to Dashboard
+        </button>
+      </form>
+
+      <!-- Auth feedback message -->
+      <div id="auth-alert" class="auth-alert" role="status"></div>
+      <p class="admin-entry"><a href="/admin">Administrator sign-in</a></p>
+    </div>
+  </section>
+
+  <!-- ================= LEARNING DASHBOARD SCREEN ================= -->
+  <section id="learning-screen" class="screen" style="display: none;">
+    <main class="main-content">
+      
+      <!-- HERO STUDENT BANNER -->
+      <section class="hero-banner">
+        <div class="hero-layout">
+          <div class="hero-user">
+            <div id="user-avatar" class="user-avatar">CO</div>
+            <div class="hero-info">
+              <h2>Welcome back, <span id="hero-user-name">Student</span>! 👋</h2>
+              <p class="muted" id="hero-user-sub">Ready to master your curriculum lessons, assignments and CBT tests?</p>
+              <div class="hero-badges">
+                <span id="hero-badge-country" class="badge badge-country">🇳🇬 Nigeria</span>
+                <span id="hero-badge-class" class="badge badge-level">SSS 1</span>
+                <span id="hero-badge-stream" class="badge badge-stream">All Subjects</span>
+                <button type="button" id="hero-switch-class-btn" class="badge" style="cursor: pointer; background: var(--primary); color: white; border: none; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;" title="Click to switch class, stage, or educational system">✏️ Switch Class / Track</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-card">
+              <div class="metric-value" id="metric-lessons-done">0</div>
+              <div class="metric-label">Lessons Read</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value" id="metric-quizzes-taken">0</div>
+              <div class="metric-label">Quizzes Passed</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value" id="metric-quiz-avg">0%</div>
+              <div class="metric-label">Quiz Accuracy</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-value" id="metric-assignments-done">0</div>
+              <div class="metric-label">Assignments</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 1: SUBJECT CATALOG ================= -->
+      <section id="catalog-view">
+        <div class="catalog-toolbar">
+          <!-- Department Filter Pills -->
+          <div class="filter-pills" id="category-filter-pills">
+            <button class="filter-pill active" data-category="all">All Subjects</button>
+            <button class="filter-pill" data-category="core">Core</button>
+            <button class="filter-pill" data-category="science">Science</button>
+            <button class="filter-pill" data-category="commercial">Commercial</button>
+            <button class="filter-pill" data-category="arts">Arts</button>
+            <button class="filter-pill" data-category="vocational">Vocational</button>
+          </div>
+
+          <!-- Search Box -->
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="search" id="subject-search-input" class="search-input" placeholder="Search subjects or topics...">
+          </div>
+        </div>
+
+        <!-- Subjects Grid -->
+        <div id="subject-grid" class="subject-grid"></div>
+      </section>
+
+      <!-- ================= VIEW 2: SUBJECT DETAIL WORKSPACE ================= -->
+      <section id="subject-workspace" style="display: none;">
+        <!-- Workspace Header -->
+        <div class="workspace-header">
+          <div class="workspace-title-box">
+            <button id="workspace-back-btn" class="secondary" title="Return to Subject List">
+              <span>←</span> All Subjects
+            </button>
+            <div id="workspace-subject-icon" class="workspace-icon">📚</div>
+            <div>
+              <h2 id="workspace-subject-title">Subject Title</h2>
+              <p class="muted" id="workspace-subject-desc">Subject Description</p>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span id="workspace-category-badge" class="category-tag core">Core</span>
+            <span id="workspace-progress-text" class="stat-chip">0 / 0 Completed</span>
+          </div>
+        </div>
+
+        <!-- Workspace Nav Tabs -->
+        <nav class="workspace-nav-tabs">
+          <button class="nav-tab-btn active" data-tab="lessons">
+            <span>📖</span> Curriculum & Lessons
+          </button>
+          <button class="nav-tab-btn" data-tab="assignments">
+            <span>📝</span> Assignments & Tasks
+          </button>
+          <button class="nav-tab-btn" data-tab="quizzes">
+            <span>⏱️</span> CBT Practice Quizzes
+          </button>
+          <button class="nav-tab-btn" data-tab="flashcards">
+            <span>💡</span> Flashcards & Summary
+          </button>
+          <button class="nav-tab-btn" data-tab="scientists">
+            <span>🔬</span> Scientists & Quotes
+          </button>
+          <button class="nav-tab-btn" data-tab="code-playground">
+            <span>💻</span> Live Code Playground
+          </button>
+          <button class="nav-tab-btn" data-tab="ai-tutor">
+            <span>🤖</span> Ask LearnHub AI Tutor
+          </button>
+        </nav>
+
+        <!-- Workspace Tab Content Panels -->
+        <div class="workspace-body">
+          
+          <!-- TAB 1: CURRICULUM & LESSONS -->
+          <div id="tab-panel-lessons" class="tab-panel">
+            <div class="curriculum-layout">
+              <!-- Topic Selector Sidebar -->
+              <aside class="topic-sidebar">
+                <div class="topic-sidebar-header">Topics & Scheme of Work</div>
+                <!-- 3-Term Filter Bar -->
+                <div class="term-filter-bar" id="term-filter-bar">
+                  <button type="button" class="term-pill active" data-term="all">All Terms</button>
+                  <button type="button" class="term-pill" data-term="First Term">1st Term</button>
+                  <button type="button" class="term-pill" data-term="Second Term">2nd Term</button>
+                  <button type="button" class="term-pill" data-term="Third Term">3rd Term</button>
+                </div>
+                <div id="topic-sidebar-list" class="topic-list"></div>
+              </aside>
+
+              <!-- Lesson Content Area -->
+              <article class="lesson-content-card">
+                <div class="lesson-top-bar">
+                  <div class="lesson-meta-badges">
+                    <span id="lesson-term-badge" class="badge badge-level">First Term</span>
+                    <span id="lesson-time-badge" class="badge badge-country">⏱️ 8 min read</span>
+                  </div>
+                  <div class="lesson-controls">
+                    <button id="lesson-read-aloud-btn" class="secondary sm" title="Listen to Lesson Audio">
+                      <span id="read-aloud-icon">🔊</span> Listen
+                    </button>
+                    <button id="lesson-print-btn" class="secondary sm" title="Print or Save Note">
+                      <span>🖨️</span> Print Note
+                    </button>
+                  </div>
+                </div>
+
+                <h2 id="lesson-display-title" style="margin-bottom: 1.25rem;">Select a topic to start reading</h2>
+
+                <!-- Learning Objectives -->
+                <div class="objectives-card" id="lesson-objectives-box">
+                  <h4><span>🎯</span> Learning Objectives</h4>
+                  <ul id="lesson-objectives-list" class="objectives-list"></ul>
+                </div>
+
+                <!-- Rich Lesson Notes -->
+                <div id="lesson-display-notes" class="lesson-markdown"></div>
+
+                <!-- Summary Key Takeaways -->
+                <div class="summary-card" id="lesson-summary-box">
+                  <h4><span>📌</span> Key Takeaways</h4>
+                  <ul id="lesson-summary-list" class="summary-list"></ul>
+                </div>
+
+                <!-- Complete Action Bar with Previous & Next Lesson Navigation -->
+                <div class="lesson-actions-bar">
+                  <button type="button" id="lesson-prev-btn" class="secondary" title="Previous Lesson">
+                    <span>←</span> Previous Lesson
+                  </button>
+                  <div style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
+                    <button id="lesson-complete-toggle-btn" class="primary">
+                      <span>✓</span> Mark Lesson as Completed
+                    </button>
+                    <p id="lesson-completed-feedback" class="muted" style="margin: 0; font-size: 0.85rem;"></p>
+                  </div>
+                  <button type="button" id="lesson-next-btn" class="secondary" title="Next Lesson">
+                    <span>Next Lesson</span> <span>→</span>
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- TAB 2: ASSIGNMENTS -->
+          <div id="tab-panel-assignments" class="tab-panel" style="display: none;">
+            <div class="assignment-container">
+              <div class="assignment-header-card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
+                  <div>
+                    <span class="category-tag vocational">Self-Paced Homework</span>
+                    <h3 id="assignment-title" style="margin: 0.5rem 0;">Assignment Title</h3>
+                    <p class="muted" id="assignment-instructions">Read the tasks below and compose your response.</p>
+                  </div>
+                  <div id="assignment-status-badge" class="badge badge-country">Not Submitted</div>
+                </div>
+
+                <div class="assignment-tasks-box">
+                  <h4 style="margin-bottom: 0.5rem;">📋 Assignment Tasks & Questions:</h4>
+                  <div id="assignment-tasks-list"></div>
+                </div>
+
+                <!-- Student Submission Input Area -->
+                <div class="submission-area">
+                  <label for="assignment-submission-text">Your Written Submission / Answers:</label>
+                  <textarea id="assignment-submission-text" class="submission-textarea" placeholder="Type your answers, step-by-step calculations, or essay responses here..."></textarea>
+                  <div class="submission-meta">
+                    <span id="assignment-word-count">0 words</span>
+                    <span>Auto-saves as you type</span>
+                  </div>
+                  
+                  <div style="margin-top: 1rem; display: flex; gap: 0.75rem;">
+                    <button id="assignment-submit-btn" class="primary">
+                      <span>📤</span> Submit Assignment for Evaluation
+                    </button>
+                    <button id="assignment-clear-btn" class="secondary">
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Instant Rubric Evaluation Result -->
+              <div id="assignment-result-card" class="assignment-result-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                  <div>
+                    <h4 style="color: #15803d; font-size: 1.2rem;">Teacher & Automated Evaluation</h4>
+                    <p class="muted" style="margin: 0;">Reviewed according to standard marking scheme</p>
+                  </div>
+                  <div class="grade-badge-huge" id="assignment-grade-text">A (9/10)</div>
+                </div>
+                
+                <p id="assignment-feedback-narrative" style="line-height: 1.7;"></p>
+
+                <div class="sample-answer-box">
+                  <strong>💡 Model Solution & Marking Rubric:</strong>
+                  <div id="assignment-sample-answer" style="margin-top: 0.5rem;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: CBT PRACTICE QUIZZES -->
+          <div id="tab-panel-quizzes" class="tab-panel" style="display: none;">
+            <div class="quiz-container">
+              
+              <!-- Quiz Intro State -->
+              <div id="quiz-intro-card" class="quiz-intro-card">
+                <div style="font-size: 3rem; margin-bottom: 0.75rem;">⏱️</div>
+                <h3 id="quiz-intro-title">Computer-Based Practice Test (CBT)</h3>
+                <p class="muted" id="quiz-intro-subtitle">Test your understanding with WAEC/JAMB format multiple choice questions and instant rationale.</p>
+                
+                <div class="quiz-stats-row" style="display: flex; justify-content: center; gap: 1rem; margin: 1.5rem 0;">
+                  <div class="stat-chip">📝 <span id="quiz-question-count-badge">4 Questions</span></div>
+                  <div class="stat-chip">⏱️ Untimed Practice</div>
+                  <div class="stat-chip xp">⭐ +25 XP per test</div>
+                </div>
+
+                <button id="quiz-start-btn" class="primary" style="padding: 0.85rem 2rem; font-size: 1.05rem;">
+                  <span>▶️</span> Start CBT Quiz Now
+                </button>
+              </div>
+
+              <!-- Quiz Active Question Card -->
+              <div id="quiz-active-card" class="quiz-active-card">
+                <div class="quiz-header-bar">
+                  <span id="quiz-progress-counter" class="badge badge-level">Question 1 of 4</span>
+                  <div class="progress-track" style="width: 140px;">
+                    <div id="quiz-progress-bar" class="progress-fill" style="width: 25%;"></div>
+                  </div>
+                </div>
+
+                <div id="quiz-question-text" class="quiz-question-text">Question Prompt</div>
+
+                <div id="quiz-options-container" class="quiz-options-list"></div>
+
+                <!-- Instant Rationale / Feedback Box -->
+                <div id="quiz-feedback-box" class="quiz-feedback-box">
+                  <h4 id="quiz-feedback-title" style="margin-bottom: 0.35rem;">Explanation:</h4>
+                  <p id="quiz-feedback-explanation" style="font-size: 0.95rem; margin: 0;"></p>
+                </div>
+
+                <div class="quiz-question-actions" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+                  <button id="quiz-quit-btn" class="ghost sm">Quit Quiz</button>
+                  <button id="quiz-next-btn" class="primary" style="display: none;">
+                    Next Question <span>→</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quiz Score / Completion Card -->
+              <div id="quiz-score-card" class="quiz-score-card">
+                <div class="score-circle">
+                  <span class="score-number" id="quiz-score-percentage">100%</span>
+                  <span class="score-label">Score</span>
+                </div>
+                
+                <h3 id="quiz-score-title">Outstanding Performance! 🎉</h3>
+                <p class="muted" id="quiz-score-summary">You answered 4 out of 4 questions correctly.</p>
+                
+                <div class="quiz-score-actions" style="margin: 1.5rem 0; display: flex; justify-content: center; gap: 1rem;">
+                  <button id="quiz-retake-btn" class="primary">
+                    <span>🔄</span> Retake This Quiz
+                  </button>
+                  <button id="quiz-back-curriculum-btn" class="secondary">
+                    <span>📖</span> Back to Lessons
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- TAB 4: FLASHCARDS & REVISION -->
+          <div id="tab-panel-flashcards" class="tab-panel" style="display: none;">
+            <div class="flashcards-container">
+              <h3>Interactive Topic Flashcards</h3>
+              <p class="muted">Click on the flashcard to flip between the Question and Answer.</p>
+
+              <div class="flashcard-wrapper" id="flashcard-element">
+                <div class="flashcard-inner" id="flashcard-inner">
+                  <div class="flashcard-face flashcard-front">
+                    <span style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--primary); margin-bottom: 1rem;">Question</span>
+                    <h3 id="flashcard-question-text">Click to reveal definition</h3>
+                    <div class="flashcard-hint">🔄 Click to flip</div>
+                  </div>
+                  <div class="flashcard-face flashcard-back">
+                    <span style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: rgba(255,255,255,0.85); margin-bottom: 1rem;">Answer & Explanation</span>
+                    <p id="flashcard-answer-text" style="font-size: 1.15rem; line-height: 1.6;"></p>
+                    <div class="flashcard-hint" style="color: rgba(255,255,255,0.75);">🔄 Click to flip back</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flashcard-nav">
+                <button id="flashcard-prev-btn" class="secondary sm">← Previous</button>
+                <span id="flashcard-counter" class="badge badge-country">Card 1 of 3</span>
+                <button id="flashcard-next-btn" class="secondary sm">Next →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4b: SCIENTISTS & QUOTES -->
+          <div id="tab-panel-scientists" class="tab-panel" style="display: none;">
+            <div class="scientists-container">
+              <h3>Famous Scientists & Their Work</h3>
+              <p class="muted">Inspiring figures, breakthroughs and quotes that shaped science.</p>
+              <div id="scientists-grid" class="scientists-grid"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4c: FRONT-END LIVE CODE PLAYGROUND -->
+          <div id="tab-panel-code-playground" class="tab-panel" style="display: none;">
+            <div class="playground-container">
+              <div class="playground-header">
+                <div>
+                  <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+                    <span>💻</span> Front-End Live Code Playground
+                  </h3>
+                  <p class="muted" style="margin: 0.25rem 0 0 0; font-size: 0.85rem;">
+                    Write HTML5, CSS3, and modern JavaScript with real-time live preview & instant testing!
+                  </p>
+                </div>
+                <div class="playground-actions">
+                  <select id="code-template-select" class="sm" title="Load Starter Code Template">
+                    <option value="welcome">Template: Hero Card</option>
+                    <option value="calculator">Template: Interactive Calculator</option>
+                    <option value="flexbox">Template: Flexbox Cards</option>
+                    <option value="counter">Template: State Counter</option>
+                    <option value="blank">Template: Blank Slate</option>
+                  </select>
+                  <button type="button" id="run-code-btn" class="primary sm" title="Execute Code Now">
+                    <span>▶️</span> Run Code
+                  </button>
+                  <button type="button" id="reset-code-btn" class="secondary sm" title="Reset Current Template">
+                    <span>↺</span> Reset
+                  </button>
+                </div>
+              </div>
+
+              <div class="playground-split-view">
+                <div class="playground-editors">
+                  <div class="editor-block">
+                    <div class="editor-label">
+                      <span>HTML5 Structure</span>
+                      <span style="font-size: 0.72rem; color: var(--primary);">index.html</span>
+                    </div>
+                    <textarea id="playground-html" class="code-editor" spellcheck="false" placeholder="<!-- Write your HTML markup here -->"></textarea>
+                  </div>
+                  <div class="editor-block">
+                    <div class="editor-label">
+                      <span>CSS3 Stylesheet</span>
+                      <span style="font-size: 0.72rem; color: #06b6d4;">style.css</span>
+                    </div>
+                    <textarea id="playground-css" class="code-editor" spellcheck="false" placeholder="/* Write your CSS styling here */"></textarea>
+                  </div>
+                  <div class="editor-block">
+                    <div class="editor-label">
+                      <span>JavaScript (ES6+)</span>
+                      <span style="font-size: 0.72rem; color: #f59e0b;">script.js</span>
+                    </div>
+                    <textarea id="playground-js" class="code-editor" spellcheck="false" placeholder="// Write your JavaScript logic here"></textarea>
+                  </div>
+                </div>
+
+                <div class="playground-preview">
+                  <div class="preview-label">
+                    <span>Live Browser Output Preview</span>
+                    <span id="preview-status" style="font-size: 0.72rem; color: var(--success); font-weight: normal;">● Live</span>
+                  </div>
+                  <iframe id="playground-iframe" sandbox="allow-scripts" class="preview-iframe" title="Code Output Preview"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 5: ASK LEARNHUB AI TUTOR -->
+          <div id="tab-panel-ai-tutor" class="tab-panel" style="display: none;">
+            <div class="ai-tutor-container">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <div style="font-size: 2.2rem;">🤖</div>
+                  <div>
+                    <h3 style="margin: 0;">LearnHub AI Study Assistant <span class="ai-version-badge">V3.0</span></h3>
+                    <p class="muted" style="margin: 0.2rem 0 0 0; font-size: 0.88rem;">Curriculum help, personalized study plans, guided practice, progress-based revision, and saved notes.</p>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                  <button type="button" id="ai-settings-toggle-btn" class="secondary sm" title="AI provider settings">⚙️ Settings</button>
+                  <button type="button" id="ai-clear-chat-btn" class="secondary sm" title="Clear Chat History">🧹 Clear</button>
+                </div>
+              </div>
+
+              <!-- AI Model Status Bar -->
+              <div class="ai-model-status" id="ai-model-status">
+                <span class="model-badge local" id="ai-model-badge">
+                  <span class="model-dot"></span>
+                  <span id="ai-model-name">LearnHub built-in tutor (offline)</span>
+                  <span class="model-capabilities" id="ai-model-capabilities">Offline · Study plans · Guided practice · Revision advice</span>
+                </span>
+                <button type="button" id="ai-model-info-btn" class="icon-btn sm" title="About LearnHub AI">ℹ️</button>
+              </div>
+
+              <!-- AI Mode Selector Bar -->
+              <div class="ai-modes-bar" id="ai-modes-bar">
+                <button type="button" class="ai-mode-pill active" data-mode="tutor">💬 Concept Tutor</button>
+                <button type="button" class="ai-mode-pill" data-mode="solver">🔢 Step-by-Step Solver</button>
+                <button type="button" class="ai-mode-pill" data-mode="waec">📝 Exam Practice</button>
+                <button type="button" class="ai-mode-pill" data-mode="quiz">❓ Quiz Me</button>
+                <button type="button" class="ai-mode-pill" data-mode="mnemonics">🧠 Memory Mnemonics</button>
+              </div>
+
+              <div class="ai-v3-toolbar" role="group" aria-label="LearnHub AI V3 study tools">
+                <label class="ai-tool-control" for="ai-plan-days">
+                  <span>Plan length</span>
+                  <select id="ai-plan-days">
+                    <option value="7">7 days</option>
+                    <option value="14">14 days</option>
+                    <option value="30">30 days</option>
+                  </select>
+                </label>
+                <label class="ai-tool-control" for="ai-plan-minutes">
+                  <span>Study time</span>
+                  <select id="ai-plan-minutes">
+                    <option value="20">20 min/day</option>
+                    <option value="30" selected>30 min/day</option>
+                    <option value="45">45 min/day</option>
+                    <option value="60">60 min/day</option>
+                  </select>
+                </label>
+                <button type="button" id="ai-build-study-plan-btn" class="ai-tool-button">🗓️ Build study plan</button>
+                <button type="button" id="ai-revision-btn" class="ai-tool-button">🎯 Review my progress</button>
+                <button type="button" id="ai-saved-notes-toggle-btn" class="ai-tool-button" aria-expanded="false" aria-controls="ai-saved-notes-panel">📒 My notes</button>
+              </div>
+
+              <section id="ai-saved-notes-panel" class="ai-saved-notes-panel" aria-label="Saved AI study notes" hidden>
+                <div class="ai-notes-heading">
+                  <strong>My saved study notes</strong>
+                  <span>Saved in this browser</span>
+                </div>
+                <div id="ai-saved-notes-list" class="ai-saved-notes-list"></div>
+              </section>
+
+              <!-- Quick Prompt Suggestions -->
+              <div class="ai-quick-prompts" id="ai-quick-prompts">
+                <button class="ai-prompt-chip" data-prompt="Explain this topic in simpler terms with a real-life analogy.">💡 Explain simply with analogy</button>
+                <button class="ai-prompt-chip" data-prompt="Summarize this lesson in key points.">📚 Summarize this lesson</button>
+                <button class="ai-prompt-chip" data-prompt="List the learning goals for this lesson.">🎯 Show learning goals</button>
+                <button class="ai-prompt-chip" data-prompt="Solve a step-by-step sample calculation for this topic.">🔢 Step-by-step solved calculation</button>
+                <button class="ai-prompt-chip" data-prompt="Give me an exam practice question based on this lesson.">📝 Exam practice question</button>
+                <button class="ai-prompt-chip" data-prompt="Test my knowledge with an interactive question on this topic!">❓ Test me with a question</button>
+                <button class="ai-prompt-chip" data-prompt="Give me a memorable acronym or mnemonic to remember this.">🧠 Memory mnemonic</button>
+              </div>
+
+              <!-- Chat Message History -->
+              <div id="ai-chat-box" class="ai-chat-box" role="log" aria-live="polite" aria-relevant="additions text">
+                <div class="ai-message ai">
+                  <div style="font-size: 1.5rem;">🤖</div>
+                  <div class="ai-bubble">
+                    I'm LearnHub AI V3.0, your study partner. I can explain lessons, build a study plan, give hints before practice answers, recommend what to revise, and save useful replies as notes.
+                  </div>
+                </div>
+              </div>
+
+              <form id="ai-input-form" class="ai-input-row">
+                <input type="text" id="ai-input-text" placeholder="Ask a question or enter an equation to solve..." required autocomplete="off">
+                <button type="submit" class="primary">
+                  <span>Send</span> <span>➤</span>
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </section>
+
+  <!-- ================= SCIENCE PIONEERS MODAL ================= -->
+  <div id="pioneers-modal" class="pioneers-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pioneers-modal-title">
+    <div class="pioneers-modal-dialog">
+      <div class="pioneers-modal-header">
+        <div>
+          <h3 id="pioneers-modal-title" style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+            <span>🔬</span> Famous Science Pioneers & Experts
+          </h3>
+          <p class="muted" style="margin: 0.25rem 0 0 0; font-size: 0.85rem;">Discover groundbreaking scientists, their discoveries, and inspiring quotes.</p>
+        </div>
+        <button type="button" id="close-pioneers-btn" class="icon-btn" title="Close Modal">&times;</button>
+      </div>
+
+      <div class="pioneers-modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+          <div class="filter-pills" id="pioneers-filter-pills">
+            <button class="filter-pill active" data-pioneer-cat="all">All Pioneers</button>
+            <button class="filter-pill" data-pioneer-cat="physics">Physics</button>
+            <button class="filter-pill" data-pioneer-cat="chemistry">Chemistry</button>
+            <button class="filter-pill" data-pioneer-cat="biology">Biology</button>
+            <button class="filter-pill" data-pioneer-cat="math">Mathematics</button>
+            <button class="filter-pill" data-pioneer-cat="computer">Computer Science</button>
+          </div>
+          <div class="search-wrapper" style="width: min(260px, 100%);">
+            <span class="search-icon">🔍</span>
+            <input type="search" id="pioneers-search-input" class="search-input" placeholder="Search scientist or work...">
+          </div>
+        </div>
+
+        <div id="all-pioneers-grid" class="pioneers-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= AI SETTINGS MODAL ================= -->
+  <div id="ai-settings-modal" class="pioneers-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="pioneers-modal-dialog" style="max-width: 500px;">
+      <div class="pioneers-modal-header">
+        <h3 style="margin: 0;">⚙️ LearnHub AI Settings</h3>
+        <button type="button" id="close-ai-settings-btn" class="icon-btn">&times;</button>
+      </div>
+      <div class="pioneers-modal-body">
+        <p style="font-size: 0.92rem; line-height: 1.6;">
+          The built-in LearnHub tutor works offline without an API key. Connect a hosted provider for open-ended generative responses.
+        </p>
+        <div style="margin: 1.25rem 0;">
+          <label for="ai-provider-select">AI provider:</label>
+          <select id="ai-provider-select" style="width: 100%;" autocomplete="off">
+            <option value="local">LearnHub offline engine</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openai-compatible">OpenAI-compatible API (OpenAI, OpenRouter, Groq, etc.)</option>
+          </select>
+        </div>
+        <div id="ai-model-settings" style="margin: 1.25rem 0;">
+          <label for="ai-model-input">Model:</label>
+          <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem;">
+            <select id="ai-model-preset" style="flex: 1;" autocomplete="off">
+              <option value="">— choose a preset —</option>
+            </select>
+          </div>
+          <input type="text" id="ai-model-input" placeholder="or type a custom model ID" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Model ID" style="font-family: monospace; font-size: 0.9rem;">
+          <div id="ai-gemini-model-tools" style="display: none; margin-top: 0.5rem;">
+            <button type="button" id="ai-auto-model-btn" class="secondary sm">Auto-select</button>
+            <button type="button" id="ai-load-models-btn" class="secondary sm">Load Gemini models</button>
+            <datalist id="gemini-model-options"></datalist>
+            <small class="muted" style="display: block; margin-top: 0.35rem;">Auto prefers an available stable Flash model.</small>
+          </div>
+        </div>
+        <div id="ai-endpoint-settings" style="margin: 1.25rem 0; display: none;">
+          <label for="ai-endpoint-input">API base URL:</label>
+          <input type="url" id="ai-endpoint-input" placeholder="https://api.openai.com/v1" autocomplete="off">
+          <small class="muted" style="display: block; margin-top: 0.35rem;">Use the provider's OpenAI-compatible base URL.</small>
+        </div>
+        <div id="ai-api-key-settings" style="margin: 1.25rem 0;">
+          <label for="ai-api-key-input">API key:</label>
+          <input type="password" id="ai-api-key-input" placeholder="Paste your API key here" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div id="ai-connection-result" style="display:none; padding: 0.6rem 0.9rem; border-radius: 8px; font-size: 0.88rem; margin-bottom: 1rem;"></div>
+        <small class="muted" style="display: block; margin-bottom: 1rem;">Keys are stored in this browser only. Use a server-side proxy for public deployments.</small>
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap;">
+          <button type="button" id="test-ai-connection-btn" class="secondary">🔌 Test Connection</button>
+          <button type="button" id="save-ai-settings-btn" class="primary">Save Settings</button>
+          <button type="button" id="clear-ai-settings-btn" class="secondary">Use Offline</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= EDIT PROFILE / SWITCH CLASS MODAL ================= -->
+  <div id="profile-edit-modal" class="pioneers-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="pioneers-modal-dialog" style="max-width: 540px;">
+      <div class="pioneers-modal-header">
+        <div>
+          <h3 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+            <span>👤</span> Switch Class / Edit Profile
+          </h3>
+          <p class="muted" style="margin: 0.25rem 0 0 0; font-size: 0.85rem;">Update your curriculum, educational level, or stream instantly.</p>
+        </div>
+        <button type="button" id="close-profile-edit-btn" class="icon-btn" title="Close Modal">&times;</button>
+      </div>
+
+      <div class="pioneers-modal-body">
+        <form id="profile-edit-form">
+          <div style="margin-bottom: 1rem;">
+            <label for="edit-profile-name">Full Name:</label>
+            <input type="text" id="edit-profile-name" required placeholder="e.g. Chinedu Okafor" style="width: 100%; box-sizing: border-box;">
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <label for="edit-profile-country">Country / Educational System:</label>
+            <select id="edit-profile-country" required style="width: 100%; box-sizing: border-box;"></select>
+            <small id="edit-country-help" class="form-hint" style="display: block; margin-top: 0.25rem; color: var(--text-muted); font-size: 0.8rem;"></small>
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <label for="edit-profile-level">Education Level / Track:</label>
+            <select id="edit-profile-level" required style="width: 100%; box-sizing: border-box;"></select>
+          </div>
+
+          <div class="profile-class-stream-grid">
+            <div>
+              <label for="edit-profile-class">Class / Stage:</label>
+              <select id="edit-profile-class" required style="width: 100%; box-sizing: border-box;"></select>
+            </div>
+            <div id="edit-stream-container">
+              <label for="edit-profile-stream">Subject Stream / Track:</label>
+              <select id="edit-profile-stream" style="width: 100%; box-sizing: border-box;"></select>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" id="profile-switch-account-btn" class="ghost sm" style="color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);">
+              <span>🚪</span> Sign Out
+            </button>
+            <div style="display: flex; gap: 0.5rem;">
+              <button type="button" id="cancel-profile-edit-btn" class="secondary">Cancel</button>
+              <button type="submit" class="primary">Save & Switch</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEARNHUB AI MODEL INFO MODAL ================= -->
+  <div id="ai-model-modal" class="ai-model-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-model-modal-title">
+    <div class="ai-model-modal">
+      <div class="ai-model-modal-header">
+        <h3 id="ai-model-modal-title" class="ai-model-modal-title"><span>🧠</span> About LearnHub AI</h3>
+        <button type="button" id="close-ai-model-modal-btn" class="ai-model-modal-close" title="Close">&times;</button>
+      </div>
+      <div class="ai-model-modal-body">
+        <p style="font-size:.9rem;line-height:1.6;margin-bottom:.75rem;">LearnHub AI V3.0 is a <strong>LearnHub study assistant</strong>. Its built-in tools run in your browser and use the selected curriculum and your saved learning progress without an API key. It is not a separately trained generative language model, so open-ended answers are limited to the built-in content and tools.</p>
+        
+        <h4>🎯 Study modes</h4>
+        <ul>
+          <li><strong>💬 Concept Tutor:</strong> Lesson-based summaries, key ideas, and examples</li>
+          <li><strong>🔢 Step-by-Step Solver:</strong> Supported arithmetic and science calculations</li>
+          <li><strong>📝 Exam Practice:</strong> Lesson-bank questions or clearly labelled original practice—not official past-paper extracts</li>
+          <li><strong>❓ Quiz Me:</strong> Interactive curriculum multiple-choice questions when available</li>
+          <li><strong>🧠 Memory Mnemonics:</strong> Subject-based memory aids</li>
+        </ul>
+
+        <h4>📚 Built-in learning content</h4>
+        <p>Responses use the selected lesson where it provides notes, summaries, objectives, flashcards, or questions. For broader generative conversation, you can optionally connect Gemini or an OpenAI-compatible provider in Settings; that requires your own provider API key and an internet connection.</p>
+
+        <h4>✨ V3.0 study tools</h4>
+        <ul>
+          <li><strong>🗓️ Personalized study planner:</strong> Build a 7-, 14-, or 30-day plan from your selected subject and lesson topics.</li>
+          <li><strong>💡 Hint-first practice:</strong> Reveal a lesson-based hint before you answer, then review the explanation.</li>
+          <li><strong>🎯 Progress-based revision:</strong> Find incomplete lessons and topics with lower quiz scores.</li>
+          <li><strong>📒 Saved notes:</strong> Keep useful AI replies in this browser for later review.</li>
+        </ul>
+
+        <div class="feature-grid">
+          <div class="feature-card"><h5>⚡ Offline tools</h5><p>Built-in summaries, curriculum retrieval, quizzes, and supported calculations work without a provider.</p></div>
+          <div class="feature-card"><h5>🔒 Privacy choice</h5><p>Built-in mode stays in the browser; provider prompts are sent to the service you configure.</p></div>
+          <div class="feature-card"><h5>🎓 Lesson-aware</h5><p>Uses available lesson material for the selected class, subject, and topic.</p></div>
+          <div class="feature-card"><h5>🔧 Optional providers</h5><p>Connect Gemini or an OpenAI-compatible API for generative answers.</p></div>
+        </div>
+
+        <h4>🚀 Getting Started</h4>
+        <ol style="margin:0 0 1rem 1.25rem;line-height:1.7;">
+          <li>Select a subject and topic from the curriculum</li>
+          <li>Open the <strong>Ask LearnHub AI Tutor</strong> tab</li>
+          <li>Choose a mode or ask about the selected lesson</li>
+          <li>Try: <code>summarize this lesson</code>, <code>show learning goals</code>, or <code>solve 2x^2 + 5x - 12 = 0</code></li>
+        </ol>
+
+        <p style="font-size:.8rem;color:var(--muted);margin-top:1rem;"><em>Tip: Click <strong>⚙️ Settings</strong> to add a cloud AI provider for even more detailed responses.</em></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCIENTIFIC CALCULATOR MODAL ================= -->
+  <div id="calculator-modal" class="pioneers-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="calculator-modal-title">
+    <div class="calculator-modal-dialog">
+      <div class="calculator-modal-header">
+        <h3 id="calculator-modal-title" style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+          <span>🧮</span> Scientific Calculator
+        </h3>
+        <button type="button" id="close-calculator-btn" class="icon-btn" title="Close Calculator">&times;</button>
+      </div>
+      <div class="calculator-modal-body">
+        <div class="calculator-display">
+          <input type="text" id="calc-display" readonly placeholder="0" spellcheck="false">
+        </div>
+        <div class="calculator-keys">
+          <!-- Row 1: Functions -->
+          <button class="calc-key func" data-action="clear">C</button>
+          <button class="calc-key func" data-action="backspace">⌫</button>
+          <button class="calc-key func" data-action="paren">(</button>
+          <button class="calc-key func" data-action="paren">)</button>
+          <button class="calc-key func" data-action="constant" data-value="PI">π</button>
+          <button class="calc-key func" data-action="constant" data-value="E">e</button>
+          <button class="calc-key func" data-action="power">xʸ</button>
+          <button class="calc-key operator" data-action="divide">÷</button>
+
+          <!-- Row 2: Trig & Log -->
+          <button class="calc-key func" data-action="sin">sin</button>
+          <button class="calc-key func" data-action="cos">cos</button>
+          <button class="calc-key func" data-action="tan">tan</button>
+          <button class="calc-key func" data-action="asin">sin⁻¹</button>
+          <button class="calc-key func" data-action="acos">cos⁻¹</button>
+          <button class="calc-key func" data-action="atan">tan⁻¹</button>
+          <button class="calc-key func" data-action="log">log</button>
+          <button class="calc-key func" data-action="ln">ln</button>
+
+          <!-- Row 3: Powers & Roots -->
+          <button class="calc-key func" data-action="sqrt">√</button>
+          <button class="calc-key func" data-action="cbrt">∛</button>
+          <button class="calc-key func" data-action="square">x²</button>
+          <button class="calc-key func" data-action="cube">x³</button>
+          <button class="calc-key func" data-action="pow10">10ˣ</button>
+          <button class="calc-key func" data-action="exp">eˣ</button>
+          <button class="calc-key func" data-action="factorial">x!</button>
+          <button class="calc-key operator" data-action="multiply">×</button>
+
+          <!-- Row 4: Numbers 7-9 -->
+          <button class="calc-key num" data-action="digit" data-value="7">7</button>
+          <button class="calc-key num" data-action="digit" data-value="8">8</button>
+          <button class="calc-key num" data-action="digit" data-value="9">9</button>
+          <button class="calc-key func" data-action="reciprocal">1/x</button>
+          <button class="calc-key func" data-action="percent">%</button>
+          <button class="calc-key func" data-action="deg">DEG</button>
+          <button class="calc-key func" data-action="rad">RAD</button>
+          <button class="calc-key operator" data-action="subtract">−</button>
+
+          <!-- Row 5: Numbers 4-6 -->
+          <button class="calc-key num" data-action="digit" data-value="4">4</button>
+          <button class="calc-key num" data-action="digit" data-value="5">5</button>
+          <button class="calc-key num" data-action="digit" data-value="6">6</button>
+          <button class="calc-key func" data-action="comma">,</button>
+          <button class="calc-key func" data-action="exp" data-value="EXP">EXP</button>
+          <button class="calc-key func" data-action="memory" data-value="MC">MC</button>
+          <button class="calc-key func" data-action="memory" data-value="MR">MR</button>
+          <button class="calc-key operator" data-action="add">+</button>
+
+          <!-- Row 6: Numbers 1-3 -->
+          <button class="calc-key num" data-action="digit" data-value="1">1</button>
+          <button class="calc-key num" data-action="digit" data-value="2">2</button>
+          <button class="calc-key num" data-action="digit" data-value="3">3</button>
+          <button class="calc-key func" data-action="decimal">.</button>
+          <button class="calc-key func" data-action="ans">ANS</button>
+          <button class="calc-key func" data-action="memory" data-value="M+">M+</button>
+          <button class="calc-key func" data-action="memory" data-value="M-">M-</button>
+          <button class="calc-key operator" data-action="equals">=</button>
+
+          <!-- Row 7: 0 and Enter -->
+          <button class="calc-key num wide" data-action="digit" data-value="0">0</button>
+          <button class="calc-key func" data-action="sign">±</button>
+          <button class="calc-key func wide" data-action="history">History</button>
+        </div>
+        <div class="calculator-history" id="calc-history" style="display: none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FLOATING TOAST CONTAINER ================= -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="/asset/curriculum.js"></script>
+  <script src="/asset/app.js?v=3.0.2"></script>
+</body>
+</html>

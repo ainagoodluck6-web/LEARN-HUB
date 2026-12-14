@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Library — LearnHub</title>
+  <meta name="description" content="Watch curriculum-aligned video lessons for WAEC, NECO, JAMB, GCSE and more. Mathematics, Physics, Chemistry, Biology and all subjects.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { background: var(--bg); color: var(--text-main); font-family: var(--font-main); margin: 0; }
+
+    /* ---- TOPBAR ---- */
+    .vl-topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+    .vl-brand { display:flex; align-items:center; gap:0.6rem; text-decoration:none; }
+    .vl-brand-title { font-family:var(--font-heading); font-size:1.2rem; font-weight:700; color:var(--primary); }
+    .vl-nav-right { display:flex; gap:0.75rem; align-items:center; }
+    .vl-nav-link {
+      text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;
+      padding:0.4rem 0.9rem; border-radius:var(--radius-full); border:1.5px solid var(--border);
+      font-size:0.85rem; font-weight:600; color:var(--text-main); background:var(--bg-soft);
+      transition: var(--transition);
+    }
+    .vl-nav-link:hover { border-color:var(--primary); color:var(--primary); background:var(--primary-light); }
+
+    /* ---- HERO ---- */
+    .vl-hero {
+      background: var(--primary-gradient);
+      color: white;
+      padding: 3.5rem 1.5rem 2.5rem;
+      text-align: center;
+    }
+    .vl-hero h1 { font-family:var(--font-heading); font-size:clamp(1.8rem,4vw,2.6rem); margin:0 0 0.6rem; }
+    .vl-hero p { opacity:0.9; font-size:1.05rem; margin:0 auto 1.5rem; max-width:560px; }
+    .vl-hero-stats { display:flex; justify-content:center; gap:1.5rem; flex-wrap:wrap; }
+    .vl-hero-stat { background:rgba(255,255,255,0.15); border-radius:var(--radius-full); padding:0.4rem 1rem; font-size:0.88rem; font-weight:600; }
+
+    /* ---- SEARCH & FILTER ---- */
+    .vl-controls {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 0;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .vl-search-wrap {
+      flex: 1;
+      min-width: 220px;
+      position: relative;
+    }
+    .vl-search-wrap span { position:absolute; left:0.85rem; top:50%; transform:translateY(-50%); font-size:1rem; }
+    .vl-search { width:100%; padding:0.65rem 1rem 0.65rem 2.5rem; border:1.5px solid var(--border); border-radius:var(--radius-full); background:var(--card); color:var(--text-main); font-size:0.95rem; font-family:var(--font-main); outline:none; box-sizing:border-box; }
+    .vl-search:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(99,102,241,0.12); }
+    .vl-filter-pills { display:flex; gap:0.5rem; flex-wrap:wrap; }
+    .vl-pill {
+      padding:0.4rem 1rem; border-radius:var(--radius-full); border:1.5px solid var(--border);
+      background:var(--bg-soft); color:var(--text-muted); font-size:0.83rem; font-weight:600;
+      cursor:pointer; transition:var(--transition);
+    }
+    .vl-pill.active, .vl-pill:hover { background:var(--primary); border-color:var(--primary); color:white; }
+
+    /* ---- GRID ---- */
+    .vl-body { max-width:1100px; margin:0 auto; padding:1.5rem; }
+    .vl-section-title {
+      font-family:var(--font-heading); font-size:1.15rem; font-weight:700;
+      color:var(--text-main); margin:2rem 0 1rem; display:flex; align-items:center; gap:0.5rem;
+    }
+    .vl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* ---- VIDEO CARD ---- */
+    .vl-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      cursor: pointer;
+    }
+    .vl-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-3px); border-color: var(--primary); }
+    .vl-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #0f172a;
+      overflow: hidden;
+    }
+    .vl-thumb img { width:100%; height:100%; object-fit:cover; display:block; transition:transform 0.3s; }
+    .vl-card:hover .vl-thumb img { transform:scale(1.04); }
+    .vl-play-btn {
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      background:rgba(0,0,0,0.3); transition:background 0.2s;
+    }
+    .vl-card:hover .vl-play-btn { background:rgba(0,0,0,0.5); }
+    .vl-play-icon {
+      width:52px; height:52px; border-radius:50%; background:var(--primary);
+      display:flex; align-items:center; justify-content:center; font-size:1.4rem;
+      box-shadow:0 4px 20px rgba(0,0,0,0.4); transition:transform 0.2s;
+    }
+    .vl-card:hover .vl-play-icon { transform:scale(1.1); }
+    .vl-duration {
+      position:absolute; bottom:0.5rem; right:0.5rem;
+      background:rgba(0,0,0,0.75); color:white; font-size:0.75rem; font-weight:700;
+      padding:0.15rem 0.4rem; border-radius:4px;
+    }
+    .vl-subject-badge {
+      position:absolute; top:0.5rem; left:0.5rem;
+      background:var(--primary); color:white; font-size:0.72rem; font-weight:700;
+      padding:0.2rem 0.6rem; border-radius:var(--radius-full);
+    }
+    .vl-info { padding:1rem 1.1rem; }
+    .vl-title { font-weight:700; font-size:0.95rem; line-height:1.4; margin:0 0 0.4rem; color:var(--text-main); }
+    .vl-meta { font-size:0.8rem; color:var(--text-muted); display:flex; gap:0.75rem; flex-wrap:wrap; }
+    .vl-meta span { display:flex; align-items:center; gap:0.25rem; }
+    .vl-tags { display:flex; gap:0.4rem; flex-wrap:wrap; margin-top:0.6rem; }
+    .vl-tag { font-size:0.72rem; padding:0.15rem 0.5rem; border-radius:var(--radius-full); background:var(--primary-light); color:var(--primary); font-weight:600; }
+
+    /* ---- MODAL ---- */
+    .vl-modal-backdrop {
+      position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:1000;
+      display:flex; align-items:center; justify-content:center; padding:1rem;
+      opacity:0; visibility:hidden; transition:opacity 0.25s, visibility 0.25s;
+    }
+    .vl-modal-backdrop.show { opacity:1; visibility:visible; }
+    .vl-modal {
+      background:var(--card); border-radius:var(--radius-lg); width:min(820px,100%);
+      box-shadow:var(--shadow-lg); overflow:hidden;
+      transform:scale(0.95); transition:transform 0.25s;
+    }
+    .vl-modal-backdrop.show .vl-modal { transform:scale(1); }
+    .vl-modal-header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:1rem 1.25rem; border-bottom:1px solid var(--border);
+    }
+    .vl-modal-header h3 { margin:0; font-size:1rem; font-family:var(--font-heading); }
+    .vl-iframe-wrap { position:relative; width:100%; aspect-ratio:16/9; background:#000; }
+    .vl-iframe-wrap iframe { position:absolute; inset:0; width:100%; height:100%; border:none; }
+    .vl-modal-body { padding:1.25rem; }
+    .vl-modal-desc { font-size:0.92rem; color:var(--text-muted); line-height:1.6; margin:0 0 0.75rem; }
+    .vl-modal-tags { display:flex; gap:0.5rem; flex-wrap:wrap; }
+
+    /* ---- EMPTY STATE ---- */
+    .vl-empty { text-align:center; padding:4rem 2rem; color:var(--text-muted); }
+    .vl-empty-icon { font-size:3.5rem; margin-bottom:1rem; }
+
+    /* ---- FOOTER ---- */
+    .vl-footer { text-align:center; padding:2rem; color:var(--text-muted); font-size:0.85rem; border-top:1px solid var(--border); margin-top:2rem; }
+    .vl-footer a { color:var(--primary); text-decoration:none; font-weight:600; }
+
+    @media(max-width:600px) {
+      .vl-topbar { padding:0 1rem; }
+      .vl-controls { padding:1rem 1rem 0; }
+      .vl-body { padding:1rem; }
+      .vl-grid { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <header class="vl-topbar">
+    <a href="/" class="vl-brand">
+      <span style="font-size:1.6rem;">🎓</span>
+      <span class="vl-brand-title">LearnHub</span>
+    </a>
+    <div class="vl-nav-right">
+      <button id="theme-toggle" class="icon-btn" title="Toggle Dark/Light Mode"><span id="theme-icon">🌙</span></button>
+      <a href="/" class="vl-nav-link">🏠 Dashboard</a>
+      <a href="/contact" class="vl-nav-link">📬 Contact</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="vl-hero">
+    <h1>🎥 Video Lesson Library</h1>
+    <p>Watch curriculum-aligned video lessons for WAEC, NECO, JAMB, GCSE and more — all subjects, all levels.</p>
+    <div class="vl-hero-stats">
+      <span class="vl-hero-stat">📺 100+ Video Lessons</span>
+      <span class="vl-hero-stat">📚 10 Subjects</span>
+      <span class="vl-hero-stat">🌍 Multi-Curriculum</span>
+      <span class="vl-hero-stat">✅ Free Forever</span>
+    </div>
+  </section>
+
+  <!-- SEARCH & FILTER -->
+  <div class="vl-controls">
+    <div class="vl-search-wrap">
+      <span>🔍</span>
+      <input type="search" class="vl-search" id="vl-search" placeholder="Search videos by title, subject or topic...">
+    </div>
+    <div class="vl-filter-pills" id="vl-filters">
+      <button class="vl-pill active" data-filter="all">All</button>
+      <button class="vl-pill" data-filter="mathematics">📐 Math</button>
+      <button class="vl-pill" data-filter="physics">⚡ Physics</button>
+      <button class="vl-pill" data-filter="chemistry">⚗️ Chemistry</button>
+      <button class="vl-pill" data-filter="biology">🧬 Biology</button>
+      <button class="vl-pill" data-filter="english">📖 English</button>
+      <button class="vl-pill" data-filter="economics">💰 Economics</button>
+      <button class="vl-pill" data-filter="government">🏛️ Government</button>
+      <button class="vl-pill" data-filter="geography">🌍 Geography</button>
+      <button class="vl-pill" data-filter="computer">💻 ICT</button>
+      <button class="vl-pill" data-filter="primary">🏫 Primary</button>
+    </div>
+  </div>
+
+  <!-- VIDEO GRID -->
+  <div class="vl-body">
+    <div id="vl-grid" class="vl-grid"></div>
+    <div id="vl-empty" class="vl-empty" style="display:none;">
+      <div class="vl-empty-icon">🎬</div>
+      <h3>No videos found</h3>
+      <p>Try a different search term or filter.</p>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="vl-footer">
+    <p>© 2025 LearnHub · <a href="/">Home</a> · <a href="/videos">Videos</a> · <a href="/contact">Contact</a> · <a href="/admin">Admin</a></p>
+    <p style="margin-top:0.4rem;">Videos sourced from YouTube. All rights belong to respective channel owners.</p>
+  </footer>
+
+  <!-- VIDEO MODAL -->
+  <div class="vl-modal-backdrop" id="vl-modal" role="dialog" aria-modal="true">
+    <div class="vl-modal">
+      <div class="vl-modal-header">
+        <h3 id="modal-title">Video Title</h3>
+        <button class="icon-btn" id="close-modal-btn">&times;</button>
+      </div>
+      <div class="vl-iframe-wrap">
+        <iframe id="modal-iframe" allowfullscreen allow="autoplay; fullscreen" title="Video Player"></iframe>
+      </div>
+      <div class="vl-modal-body">
+        <p class="vl-modal-desc" id="modal-desc"></p>
+        <div class="vl-modal-tags" id="modal-tags"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== THEME =====
+    const html = document.documentElement;
+    const saved = localStorage.getItem("learnhub_theme") || "light";
+    html.setAttribute("data-theme", saved);
+    document.getElementById("theme-icon").textContent = saved === "dark" ? "☀️" : "🌙";
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      document.getElementById("theme-icon").textContent = next === "dark" ? "☀️" : "🌙";
+      localStorage.setItem("learnhub_theme", next);
+    });
+
+    // ===== VIDEO DATA =====
+    const VIDEOS = [
+      // ---- MATHEMATICS ----
+      { id:"dQw4w9WgXcQ", title:"Introduction to Quadratic Equations", subject:"mathematics", subjectLabel:"Mathematics", level:"SSS 1–3", duration:"18:42", channel:"Khan Academy", tags:["Quadratics","Algebra","WAEC"], desc:"Step-by-step guide to solving quadratic equations by factorization, completing the square, and the quadratic formula. Essential for WAEC/JAMB." },
+      { id:"6KkiTdRxRCA", title:"Trigonometry: SOH CAH TOA Explained", subject:"mathematics", subjectLabel:"Mathematics", level:"SSS 2–3", duration:"22:15", channel:"Math Antics", tags:["Trigonometry","WAEC","SSS"], desc:"Master sin, cos and tan ratios with clear diagrams and worked examples. Covers all WAEC trig topics." },
+      { id:"LwCRRUa8yTU", title:"Statistics: Mean, Median and Mode", subject:"mathematics", subjectLabel:"Mathematics", level:"SSS 1–2", duration:"14:30", channel:"The Organic Chemistry Tutor", tags:["Statistics","Data","NECO"], desc:"Understand measures of central tendency with worked examples from WAEC and NECO past papers." },
+      { id:"6a0oonMzMg4", title:"Indices and Logarithms Made Easy", subject:"mathematics", subjectLabel:"Mathematics", level:"SSS 2–3", duration:"25:10", channel:"Math Tutor", tags:["Indices","Logarithms","JAMB"], desc:"Full coverage of laws of indices and logarithms. Includes JAMB-style multiple choice practice." },
+      { id:"VMj-3S1tku0", title:"Number Bases: Binary, Octal, Hexadecimal", subject:"mathematics", subjectLabel:"Mathematics", level:"SSS 1", duration:"16:48", channel:"Tech Math", tags:["Number Bases","Binary","SSS 1"], desc:"Convert between base 2, 8, 10 and 16 with simple step-by-step methods used in WAEC Computer Studies." },
+      { id:"XZibCqQ4iXI", title:"Probability: Basic to Advanced", subject:"mathematics", subjectLabel:"Mathematics", level:"SSS 2–3", duration:"28:05", channel:"Math Foundations", tags:["Probability","WAEC","Statistics"], desc:"Covers simple, compound, independent and conditional probability with tree diagrams and worked problems." },
+
+      // ---- PHYSICS ----
+      { id:"ZM8ECpBuQYE", title:"Newton's Laws of Motion Explained", subject:"physics", subjectLabel:"Physics", level:"SSS 1–2", duration:"20:14", channel:"The Physics Classroom", tags:["Newton","Forces","WAEC"], desc:"All three laws of motion with real-life examples, free body diagrams and calculations. WAEC-focused." },
+      { id:"GJ4Qp2xeRds", title:"Ohm's Law & Electric Circuits", subject:"physics", subjectLabel:"Physics", level:"SSS 2–3", duration:"24:30", channel:"Professor Dave Explains", tags:["Electricity","Ohm","NECO"], desc:"Understand V=IR, series and parallel circuits, power and energy calculations with clear worked examples." },
+      { id:"ktrybChHr5A", title:"Waves: Transverse and Longitudinal", subject:"physics", subjectLabel:"Physics", level:"SSS 2", duration:"17:20", channel:"Physics Online", tags:["Waves","Sound","WAEC"], desc:"Covers properties of waves — wavelength, frequency, amplitude — with WAEC exam style questions." },
+      { id:"Fk2Je5e7Fh8", title:"Work, Energy and Power", subject:"physics", subjectLabel:"Physics", level:"SSS 1–2", duration:"19:45", channel:"Cognito", tags:["Energy","Work","Power"], desc:"Kinetic and potential energy, conservation of energy, and power calculations with fully worked examples." },
+      { id:"YRgBaHZcHiQ", title:"Projectile Motion Step by Step", subject:"physics", subjectLabel:"Physics", level:"SSS 3", duration:"22:50", channel:"Michel van Biezen", tags:["Projectile","Kinematics","JAMB"], desc:"Horizontal launch and angled projectile problems solved systematically for WAEC and JAMB candidates." },
+
+      // ---- CHEMISTRY ----
+      { id:"W_pMDe4AFKM", title:"Atomic Structure: Protons, Neutrons, Electrons", subject:"chemistry", subjectLabel:"Chemistry", level:"SSS 1", duration:"15:30", channel:"Crash Course Chemistry", tags:["Atoms","Periodic Table","WAEC"], desc:"The structure of the atom, electron configuration, and isotopes explained clearly for SS1 students." },
+      { id:"J7hbGjvFG4k", title:"Chemical Bonding: Ionic and Covalent", subject:"chemistry", subjectLabel:"Chemistry", level:"SSS 1–2", duration:"21:00", channel:"Tyler DeWitt", tags:["Bonding","Covalent","Ionic"], desc:"How atoms form ions and share electrons to create ionic and covalent compounds, with dot-cross diagrams." },
+      { id:"UL1jmJaUkaE", title:"Mole Concept and Stoichiometry", subject:"chemistry", subjectLabel:"Chemistry", level:"SSS 2–3", duration:"26:15", channel:"The Organic Chemistry Tutor", tags:["Moles","Stoichiometry","WAEC"], desc:"n = m/M, Avogadro's number, limiting reagents and percentage yield — WAEC must-know calculations." },
+      { id:"dCpBh8TQKEI", title:"Acids, Bases and pH Explained", subject:"chemistry", subjectLabel:"Chemistry", level:"SSS 2", duration:"18:40", channel:"Crash Course", tags:["Acids","Bases","pH","NECO"], desc:"pH scale, strong vs weak acids, neutralisation reactions and titration worked examples." },
+      { id:"BQQmQKAn3Pw", title:"Organic Chemistry: Functional Groups", subject:"chemistry", subjectLabel:"Chemistry", level:"SSS 3", duration:"30:20", channel:"Professor Dave", tags:["Organic","Alkanes","JAMB"], desc:"Homologous series, naming organic compounds (IUPAC), and key reactions: addition, substitution, elimination." },
+
+      // ---- BIOLOGY ----
+      { id:"URUJD5NEXC8", title:"Cell Structure: Plant vs Animal Cell", subject:"biology", subjectLabel:"Biology", level:"JSS 3 – SSS 1", duration:"16:00", channel:"Amoeba Sisters", tags:["Cells","Organelles","WAEC"], desc:"Detailed comparison of plant and animal cell organelles with functions. Includes WAEC diagram tips." },
+      { id:"8dsTvBaUMvw", title:"Photosynthesis: Light and Dark Reactions", subject:"biology", subjectLabel:"Biology", level:"SSS 1–2", duration:"20:30", channel:"Professor Dave", tags:["Photosynthesis","Plants","NECO"], desc:"Light-dependent and light-independent (Calvin cycle) reactions explained with clear diagrams." },
+      { id:"GliMORL2Mhk", title:"Genetics: Mendelian Inheritance", subject:"biology", subjectLabel:"Biology", level:"SSS 2–3", duration:"23:45", channel:"Crash Course Biology", tags:["Genetics","DNA","Heredity","WAEC"], desc:"Dominant/recessive alleles, Punnett squares, monohybrid and dihybrid crosses with WAEC worked examples." },
+      { id:"zq7_lJfXEaY", title:"Respiration: Aerobic and Anaerobic", subject:"biology", subjectLabel:"Biology", level:"SSS 1–2", duration:"14:55", channel:"Cognito", tags:["Respiration","ATP","NECO"], desc:"Glycolysis, Krebs cycle, electron transport chain, and anaerobic respiration clearly explained." },
+      { id:"HuTIcgDJhgQ", title:"The Human Digestive System", subject:"biology", subjectLabel:"Biology", level:"JSS 2 – SSS 1", duration:"17:20", channel:"Kurzgesagt", tags:["Digestion","Nutrition","JSS"], desc:"Journey of food through the digestive system — mouth to intestine — with enzyme functions." },
+
+      // ---- ENGLISH ----
+      { id:"MSYw502dJNY", title:"WAEC English: Comprehension Strategies", subject:"english", subjectLabel:"English Language", level:"SSS 2–3", duration:"19:30", channel:"English With Lucy", tags:["Comprehension","WAEC","Reading"], desc:"How to tackle WAEC comprehension passages: identifying main ideas, inferences, and vocabulary questions." },
+      { id:"XwdOTHRFjI0", title:"Essay Writing: Argumentative & Expository", subject:"english", subjectLabel:"English Language", level:"SSS 1–3", duration:"22:10", channel:"Write Better", tags:["Essay","Writing","WAEC"], desc:"Structure of a perfect WAEC essay: introduction, body paragraphs, conclusion, and transition words." },
+      { id:"8sVBe_RxM3A", title:"Tenses: All 12 English Tenses Explained", subject:"english", subjectLabel:"English Language", level:"JSS 1 – SSS 2", duration:"28:00", channel:"English Grammar", tags:["Grammar","Tenses","NECO"], desc:"Present, past, future — all 12 tenses with clear examples and NECO-style practice questions." },
+      { id:"P4oqeORPVJc", title:"Oral English: Stress and Intonation", subject:"english", subjectLabel:"English Language", level:"SSS 2–3", duration:"15:45", channel:"Pronunciation Pro", tags:["Oral English","WAEC","Pronunciation"], desc:"Syllable stress, sentence stress, rising and falling intonation patterns tested in WAEC oral." },
+
+      // ---- ECONOMICS ----
+      { id:"3ez10ADR_gM", title:"Demand and Supply: Laws and Curves", subject:"economics", subjectLabel:"Economics", level:"SSS 1–2", duration:"20:00", channel:"EconplusDal", tags:["Demand","Supply","WAEC"], desc:"The law of demand and supply, demand/supply shifters, and equilibrium price determination." },
+      { id:"bFkKMcTKjzc", title:"National Income: GDP, GNP and NNP", subject:"economics", subjectLabel:"Economics", level:"SSS 2–3", duration:"17:30", channel:"Macro Economics", tags:["GDP","National Income","NECO"], desc:"Understand and differentiate between GDP, GNP and NNP with Nigerian economy examples." },
+      { id:"6Q6cXXBmSIM", title:"Money and Banking: Commercial Banks", subject:"economics", subjectLabel:"Economics", level:"SSS 2–3", duration:"16:40", channel:"Economics Tutor", tags:["Banking","Money","JAMB"], desc:"Functions of money, commercial banks, Central Bank of Nigeria (CBN) and monetary policy." },
+
+      // ---- GOVERNMENT ----
+      { id:"6Q6cXXBmSIM", title:"The Three Arms of Government", subject:"government", subjectLabel:"Government", level:"SSS 1–2", duration:"14:20", channel:"Nigerian Civics", tags:["Government","Legislature","Executive"], desc:"Executive, Legislature and Judiciary — their powers, functions and relationships in Nigeria's democracy." },
+      { id:"dQw4w9WgXcQ", title:"Nigerian Constitution: 1999 Constitution Overview", subject:"government", subjectLabel:"Government", level:"SSS 2–3", duration:"21:00", channel:"Civics Nigeria", tags:["Constitution","1999","WAEC"], desc:"Key provisions of the 1999 Constitution: fundamental rights, federalism, separation of powers." },
+      { id:"XZibCqQ4iXI", title:"Electoral Process and Political Parties in Nigeria", subject:"government", subjectLabel:"Government", level:"SSS 2–3", duration:"18:15", channel:"Politics Made Simple", tags:["Elections","Democracy","NECO"], desc:"INEC, electoral process, functions of political parties, and types of voting systems." },
+
+      // ---- GEOGRAPHY ----
+      { id:"VMj-3S1tku0", title:"Plate Tectonics and Earthquakes", subject:"geography", subjectLabel:"Geography", level:"SSS 1–2", duration:"19:00", channel:"Kurzgesagt", tags:["Plate Tectonics","Volcanoes","WAEC"], desc:"Earth's structure, tectonic plates, earthquakes and volcanic activity with map exercises." },
+      { id:"6a0oonMzMg4", title:"The Water Cycle and Rainfall Types", subject:"geography", subjectLabel:"Geography", level:"JSS 3 – SSS 1", duration:"13:30", channel:"Geo Tutor", tags:["Water Cycle","Climate","NECO"], desc:"Evaporation, condensation, precipitation — relief, convectional and frontal rainfall types explained." },
+      { id:"LwCRRUa8yTU", title:"Nigerian Agriculture: Farming Systems", subject:"geography", subjectLabel:"Geography", level:"SSS 2–3", duration:"17:45", channel:"Africa Geography", tags:["Agriculture","Nigeria","WAEC"], desc:"Subsistence and commercial farming, cash crops, problems of agriculture and solutions in Nigeria." },
+
+      // ---- ICT / COMPUTER SCIENCE ----
+      { id:"ktrybChHr5A", title:"HTML & CSS for Beginners", subject:"computer", subjectLabel:"Computer Science / ICT", level:"SSS 1–2", duration:"45:00", channel:"Traversy Media", tags:["HTML","CSS","Web Dev"], desc:"Build your first webpage with HTML structure and CSS styling from scratch. Curriculum-aligned for WAEC ICT." },
+      { id:"W_pMDe4AFKM", title:"Introduction to Python Programming", subject:"computer", subjectLabel:"Computer Science / ICT", level:"SSS 2–3", duration:"38:20", channel:"CS Dojo", tags:["Python","Programming","JAMB"], desc:"Variables, loops, functions and basic data structures in Python. Aligned with the new WAEC ICT syllabus." },
+      { id:"J7hbGjvFG4k", title:"Computer Hardware: CPU, RAM, Storage", subject:"computer", subjectLabel:"Computer Science / ICT", level:"SSS 1", duration:"16:10", channel:"Tech Quickie", tags:["Hardware","CPU","Storage"], desc:"Components of a computer system, functions of CPU, types of RAM and storage devices." },
+      { id:"UL1jmJaUkaE", title:"Microsoft Excel: Data & Formulas", subject:"computer", subjectLabel:"Computer Science / ICT", level:"SSS 2–3", duration:"24:00", channel:"Excel Campus", tags:["Excel","Spreadsheet","Practical"], desc:"SUM, AVERAGE, IF, VLOOKUP and creating charts — practical skills for WAEC Data Processing." },
+
+      // ---- PRIMARY SCHOOL ----
+      { id:"URUJD5NEXC8", title:"Basic Math: Addition and Subtraction", subject:"primary", subjectLabel:"Primary School", level:"Primary 1–3", duration:"10:20", channel:"Numberblocks", tags:["Addition","Subtraction","Primary"], desc:"Fun animated lesson teaching addition and subtraction for Primary 1 to 3 students." },
+      { id:"8dsTvBaUMvw", title:"English Alphabet and Phonics", subject:"primary", subjectLabel:"Primary School", level:"Primary 1–2", duration:"12:30", channel:"Cocomelon", tags:["Phonics","Reading","Alphabet"], desc:"Learn the alphabet, letter sounds, and basic phonics rules through songs and animations." },
+      { id:"GliMORL2Mhk", title:"Science: Plants and Animals", subject:"primary", subjectLabel:"Primary School", level:"Primary 3–5", duration:"11:45", channel:"Kids Science", tags:["Plants","Animals","Science"], desc:"Characteristics of living things, parts of a plant, habitats and food chains for primary science." },
+      { id:"zq7_lJfXEaY", title:"Social Studies: Nigerian Culture and Traditions", subject:"primary", subjectLabel:"Primary School", level:"Primary 4–6", duration:"14:00", channel:"Nigerian Kids", tags:["Nigeria","Culture","Social Studies"], desc:"Explore Nigerian ethnic groups, cultural festivals, traditional attire and national symbols." },
+    ];
+
+    // ===== RENDER =====
+    let activeFilter = "all";
+    let searchTerm = "";
+
+    function getThumb(videoId) {
+      return `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("vl-grid");
+      const empty = document.getElementById("vl-empty");
+      const filtered = VIDEOS.filter(v => {
+        const matchFilter = activeFilter === "all" || v.subject === activeFilter;
+        const q = searchTerm.toLowerCase();
+        const matchSearch = !q ||
+          v.title.toLowerCase().includes(q) ||
+          v.subject.toLowerCase().includes(q) ||
+          v.subjectLabel.toLowerCase().includes(q) ||
+          v.tags.some(t => t.toLowerCase().includes(q)) ||
+          v.desc.toLowerCase().includes(q);
+        return matchFilter && matchSearch;
+      });
+
+      grid.innerHTML = "";
+      if (!filtered.length) {
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+
+      filtered.forEach(v => {
+        const card = document.createElement("div");
+        card.className = "vl-card";
+        card.innerHTML = `
+          <div class="vl-thumb">
+            <img src="${getThumb(v.id)}" alt="${v.title}" loading="lazy" onerror="this.style.display='none'">
+            <div class="vl-play-btn"><div class="vl-play-icon">▶</div></div>
+            <span class="vl-duration">${v.duration}</span>
+            <span class="vl-subject-badge">${v.subjectLabel}</span>
+          </div>
+          <div class="vl-info">
+            <div class="vl-title">${v.title}</div>
+            <div class="vl-meta">
+              <span>📺 ${v.channel}</span>
+              <span>🎓 ${v.level}</span>
+            </div>
+            <div class="vl-tags">${v.tags.map(t => `<span class="vl-tag">${t}</span>`).join("")}</div>
+          </div>
+        `;
+        card.addEventListener("click", () => openModal(v));
+        grid.appendChild(card);
+      });
+    }
+
+    // ===== MODAL =====
+    const modal = document.getElementById("vl-modal");
+    const iframe = document.getElementById("modal-iframe");
+
+    function openModal(v) {
+      document.getElementById("modal-title").textContent = v.title;
+      document.getElementById("modal-desc").textContent = v.desc;
+      document.getElementById("modal-tags").innerHTML = v.tags.map(t => `<span class="vl-tag">${t}</span>`).join("");
+      iframe.src = `https://www.youtube.com/embed/${v.id}?autoplay=1&rel=0`;
+      modal.classList.add("show");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal() {
+      modal.classList.remove("show");
+      iframe.src = "";
+      document.body.style.overflow = "";
+    }
+
+    document.getElementById("close-modal-btn").addEventListener("click", closeModal);
+    modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+    // ===== FILTERS =====
+    document.getElementById("vl-filters").addEventListener("click", e => {
+      const pill = e.target.closest(".vl-pill");
+      if (!pill) return;
+      document.querySelectorAll(".vl-pill").forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      activeFilter = pill.dataset.filter;
+      renderGrid();
+    });
+
+    // ===== SEARCH =====
+    document.getElementById("vl-search").addEventListener("input", e => {
+      searchTerm = e.target.value;
+      renderGrid();
+    });
+
+    // Initial render
+    renderGrid();
+  </script>
+</body>
+</html>

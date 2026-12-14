@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>LearnHub Admin</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <main id="login-screen" class="login-layout">
+    <form id="login-form" class="login-card">
+      <a class="brand" href="/">LearnHub <span>Admin</span></a>
+      <p class="eyebrow">SECURE ADMINISTRATION</p>
+      <h1>Sign in to your dashboard</h1>
+      <p class="muted">Use the administrator email and password configured for this server.</p>
+      <label for="admin-email">Email address</label>
+      <input id="admin-email" name="email" type="email" autocomplete="username" required>
+      <label for="admin-password">Password</label>
+      <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+      <p id="login-error" class="form-error" role="alert"></p>
+      <button class="button button-primary full-width" type="submit">Sign in</button>
+      <a class="back-link" href="/">← Back to LearnHub</a>
+    </form>
+  </main>
+
+  <div id="admin-app" class="app-layout" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/admin">LearnHub <span>Admin</span></a>
+      <p class="sidebar-label">WORKSPACE</p>
+      <nav class="side-nav" aria-label="Admin sections">
+        <button class="nav-link active" type="button" data-view="overview"><span>◫</span> Overview</button>
+        <button class="nav-link" type="button" data-view="students"><span>♙</span> Students</button>
+        <button class="nav-link" type="button" data-view="curriculum"><span>▤</span> Curriculum</button>
+        <button class="nav-link" type="button" data-view="analytics"><span>⌁</span> Analytics</button>
+        <button class="nav-link" type="button" data-view="settings"><span>⚙</span> Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="nav-link back-link" href="/">↗ Open LearnHub</a>
+        <button id="logout-button" class="nav-link logout-button" type="button">⇥ Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">LEARNHUB CONTROL CENTER</p>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <div class="admin-profile"><span class="avatar">A</span><span id="admin-name">Administrator</span></div>
+      </header>
+      <p id="page-error" class="page-error" role="alert"></p>
+
+      <section id="view-overview" class="view-section">
+        <div class="section-heading">
+          <div><h2>Platform overview</h2><p class="muted">A live snapshot of student activity.</p></div>
+          <button class="button button-secondary" type="button" data-refresh>↻ Refresh</button>
+        </div>
+        <div id="overview-metrics" class="metric-grid"></div>
+        <div class="panel">
+          <div class="panel-heading"><div><h3>Recently joined</h3><p class="muted">The latest student accounts</p></div><button class="text-button" type="button" data-open-view="students">View students →</button></div>
+          <div id="recent-students" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <section id="view-students" class="view-section" hidden>
+        <div class="section-heading">
+          <div><h2>Student accounts</h2><p class="muted">Search, update profiles, and manage account access.</p></div>
+        </div>
+        <div class="panel">
+          <form id="student-search-form" class="toolbar">
+            <label class="search-field"><span aria-hidden="true">⌕</span><input id="student-search" type="search" placeholder="Search name, email, country, or class" aria-label="Search students"></label>
+            <button class="button button-primary" type="submit">Search</button>
+          </form>
+          <div id="students-table" class="table-wrap"></div>
+          <p class="muted table-note">Showing up to 300 matching student accounts.</p>
+        </div>
+      </section>
+
+      <section id="view-curriculum" class="view-section" hidden>
+        <div class="section-heading">
+          <div><h2>Curriculum overrides</h2><p class="muted">Customize lesson topics for a country, level, class, and subject.</p></div>
+          <button id="add-curriculum" class="button button-primary" type="button">＋ Add curriculum</button>
+        </div>
+        <div class="panel"><div id="curriculum-list" class="curriculum-list"></div></div>
+      </section>
+
+      <section id="view-analytics" class="view-section" hidden>
+        <div class="section-heading"><div><h2>Learning analytics</h2><p class="muted">Aggregated student participation and quiz results.</p></div></div>
+        <div id="analytics-summary" class="metric-grid compact-grid"></div>
+        <div class="chart-grid">
+          <div class="panel"><h3>Students by country</h3><div id="country-chart" class="bar-chart"></div></div>
+          <div class="panel"><h3>Students by class</h3><div id="class-chart" class="bar-chart"></div></div>
+        </div>
+        <div class="panel"><div class="panel-heading"><div><h3>Lesson activity</h3><p class="muted">Completions over the last 30 days</p></div></div><div id="activity-chart" class="activity-chart"></div></div>
+      </section>
+
+      <section id="view-settings" class="view-section" hidden>
+        <div class="section-heading"><div><h2>Platform settings</h2><p class="muted">Control registration and the message shown to learners.</p></div></div>
+        <form id="settings-form" class="panel settings-form">
+          <label class="toggle-row" for="registration-open"><span><strong>Student registration</strong><small>Allow new student accounts to be created.</small></span><input id="registration-open" type="checkbox"></label>
+          <label for="platform-message">Platform announcement</label>
+          <textarea id="platform-message" rows="4" maxlength="500" placeholder="Optional message for the learning platform"></textarea>
+          <button class="button button-primary" type="submit">Save settings</button>
+          <p id="settings-feedback" class="muted" role="status"></p>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="student-dialog" class="editor-dialog">
+    <form id="student-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">STUDENT ACCOUNT</p><h2>Edit student</h2></div><button class="icon-button" type="button" data-close-dialog="student-dialog" aria-label="Close">×</button></div>
+      <input id="student-id" type="hidden">
+      <div class="form-grid">
+        <label>Name<input id="student-name" required maxlength="120"></label>
+        <label>Country<input id="student-country" required maxlength="80"></label>
+        <label>Education level<input id="student-level" required maxlength="120"></label>
+        <label>Class<input id="student-class" required maxlength="120"></label>
+        <label>Stream<input id="student-stream" required maxlength="160"></label>
+        <label>Account status<select id="student-status"><option value="active">Active</option><option value="suspended">Suspended</option></select></label>
+      </div>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog="student-dialog">Cancel</button><button class="button button-primary" type="submit">Save student</button></div>
+      <p id="student-form-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="curriculum-dialog" class="editor-dialog wide-dialog">
+    <form id="curriculum-form" method="dialog">
+      <div class="dialog-heading"><div><p class="eyebrow">LEARNING CONTENT</p><h2 id="curriculum-dialog-title">Add curriculum</h2></div><button class="icon-button" type="button" data-close-dialog="curriculum-dialog" aria-label="Close">×</button></div>
+      <input id="curriculum-id" type="hidden">
+      <div class="form-grid">
+        <label>Country<input id="curriculum-country" required maxlength="80"></label>
+        <label>Education level<input id="curriculum-level" required maxlength="120"></label>
+        <label>Class<input id="curriculum-class" required maxlength="120"></label>
+        <label>Subject<input id="curriculum-subject" required maxlength="160"></label>
+        <label>Icon<input id="curriculum-icon" value="📚" maxlength="32"></label>
+        <label>Category<input id="curriculum-category" value="core" maxlength="60"></label>
+        <label class="form-span">Description<input id="curriculum-description" maxlength="2000"></label>
+        <label class="form-span">Topics (JSON array)<textarea id="curriculum-topics" rows="12" required spellcheck="false"></textarea></label>
+      </div>
+      <p class="muted helper-text">Each topic needs a title. Use the existing curriculum topic structure when adding lesson content.</p>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog="curriculum-dialog">Cancel</button><button class="button button-primary" type="submit">Save curriculum</button></div>
+      <p id="curriculum-form-error" class="form-error" role="alert"></p>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
