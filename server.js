@@ -332,8 +332,21 @@ app.get("/", (req, res) => res.sendFile(path.join(__dirname, "asset", "index.htm
 app.get("/contact", (req, res) => res.sendFile(path.join(__dirname, "asset", "contact.html")));
 app.get("/videos", (req, res) => res.sendFile(path.join(__dirname, "asset", "videos.html")));
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "admin", "index.html")));
-app.use("/asset", express.static(path.join(__dirname, "asset"), { fallthrough: false, maxAge: "1h" }));
-app.use("/admin", express.static(path.join(__dirname, "admin"), { index: false, maxAge: "1h" }));
+app.get("/api/app-version", (req, res, next) => {
+  try {
+    const files = ["index.html", "app.js", "style.css", "curriculum.js", "calculator-core.js"];
+    const version = files.map(file => {
+      const filePath = path.join(__dirname, "asset", file);
+      const stats = fs.statSync(filePath);
+      return `${file}:${stats.size}:${stats.mtimeMs}`;
+    }).join("|");
+    res.set("Cache-Control", "no-store").json({ version: crypto.createHash("sha256").update(version).digest("hex") });
+  } catch (error) {
+    next(error);
+  }
+});
+app.use("/asset", express.static(path.join(__dirname, "asset"), { fallthrough: false, maxAge: 0 }));
+app.use("/admin", express.static(path.join(__dirname, "admin"), { index: false, maxAge: 0 }));
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 

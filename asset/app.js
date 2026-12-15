@@ -225,6 +225,46 @@ function saveQuizScore(topicKey, score, total, percentage) {
   persistStudentState();
 }
 
+function getAIMistakeStore() {
+  try {
+    const store = JSON.parse(localStorage.getItem("learnhub-ai-mistakes-v1") || "{}");
+    return store && typeof store === "object" && !Array.isArray(store) ? store : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function getAIMistakeKey(subject, topicTitle, question) {
+  return `${subject}||${topicTitle}||${String(question).slice(0, 400)}`;
+}
+
+function getCurrentAIMistakes() {
+  const userKey = String(currentUser?.id || currentUser?.email || "");
+  const store = getAIMistakeStore();
+  const entries = store[userKey];
+  return entries && typeof entries === "object" && !Array.isArray(entries) ? entries : {};
+}
+
+function updateAIMistake(subject, topicTitle, question, wasCorrect) {
+  if (!currentUser) return;
+  const userKey = String(currentUser.id || currentUser.email || "");
+  const store = getAIMistakeStore();
+  const entries = store[userKey] && typeof store[userKey] === "object" ? store[userKey] : {};
+  const key = getAIMistakeKey(subject, topicTitle, question);
+  if (wasCorrect) {
+    delete entries[key];
+  } else {
+    entries[key] = { count: Math.min(20, Number(entries[key]?.count || 0) + 1), lastMissedAt: Date.now() };
+  }
+  const ordered = Object.entries(entries).sort((a, b) => Number(b[1]?.lastMissedAt || 0) - Number(a[1]?.lastMissedAt || 0)).slice(0, 300);
+  store[userKey] = Object.fromEntries(ordered);
+  try {
+    localStorage.setItem("learnhub-ai-mistakes-v1", JSON.stringify(store));
+  } catch (error) {
+    console.warn("Could not save local AI practice history:", error);
+  }
+}
+
 function getAssignmentHistory() {
   return currentUser ? studentState.assignments : {};
 }
@@ -572,7 +612,75 @@ async function startSession(user) {
   document.getElementById("hero-badge-stream").textContent = user.stream || "Standard";
 
   renderSubjectCatalog();
+  populateFocusSubjects();
   updateHeroMetrics();
+}
+
+let focusTimerInterval = null;
+let focusRemainingSeconds = 25 * 60;
+let focusRunning = false;
+
+function populateFocusSubjects() {
+  const select = document.getElementById("focus-subject");
+  if (!select || !currentUser) return;
+  const previous = select.value;
+  select.replaceChildren(new Option("Choose a subject", ""));
+  getSubjectListForUser().forEach(name => select.add(new Option(name, name)));
+  if (previous && [...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
+function renderFocusTimer() {
+  const display = document.getElementById("focus-timer");
+  const status = document.getElementById("focus-status");
+  if (display) display.textContent = `${String(Math.floor(focusRemainingSeconds / 60)).padStart(2, "0")}:${String(focusRemainingSeconds % 60).padStart(2, "0")}`;
+  if (status) status.textContent = focusRunning ? "Focus session in progress" : "Ready when you are";
+}
+
+function setupFocusSession() {
+  const duration = document.getElementById("focus-duration");
+  const start = document.getElementById("focus-start-btn");
+  const reset = document.getElementById("focus-reset-btn");
+  const resetTimer = () => {
+    clearInterval(focusTimerInterval);
+    focusTimerInterval = null;
+    focusRunning = false;
+    focusRemainingSeconds = Number(duration?.value || 25) * 60;
+    if (start) start.textContent = "Start session";
+    renderFocusTimer();
+  };
+  duration?.addEventListener("change", resetTimer);
+  reset?.addEventListener("click", resetTimer);
+  start?.addEventListener("click", () => {
+    if (focusRunning) {
+      clearInterval(focusTimerInterval);
+      focusTimerInterval = null;
+      focusRunning = false;
+      start.textContent = "Resume session";
+      renderFocusTimer();
+      return;
+    }
+    const subject = document.getElementById("focus-subject")?.value;
+    if (!subject) {
+      showToast("Choose a subject to start your study sprint.", "info");
+      return;
+    }
+    if (currentSubjectName !== subject || document.getElementById("catalog-view")?.style.display !== "none") {
+      openSubjectWorkspace(subject);
+    }
+    if (focusRemainingSeconds <= 0) resetTimer();
+    focusRunning = true;
+    start.textContent = "Pause session";
+    renderFocusTimer();
+    focusTimerInterval = setInterval(() => {
+      focusRemainingSeconds -= 1;
+      renderFocusTimer();
+      if (focusRemainingSeconds <= 0) {
+        resetTimer();
+        showToast("Focus session complete. Take a short break and celebrate your progress!", "success");
+      }
+    }, 1000);
+  });
+  renderFocusTimer();
 }
 
 async function endSession() {
@@ -1358,6 +1466,7 @@ function renderActiveQuizQuestion() {
       btn.parentElement.classList.add("answered");
 
       const isCorrect = optIdx === q.answer;
+      updateAIMistake(currentSubjectName, currentSubjectData.topics[activeTopicIndex]?.title || "", q.question, isCorrect);
       if (isCorrect) {
         quizScore++;
         btn.classList.add("correct");
@@ -1509,8 +1618,8 @@ function loadAITutorTab() {
       <div class="ai-message ai">
         <div style="font-size: 1.5rem;">🤖</div>
         <div class="ai-bubble">
-          Hello ${escapeAIHtml(currentUser ? currentUser.name : "Student")}! I'm LearnHub AI V4.0, your study partner for <strong>${escapeAIHtml(subj)}</strong> (${escapeAIHtml(userClass)}).<br><br>
-          We're exploring <em>"${escapeAIHtml(topicTitle)}"</em>. The built-in tutor uses your lesson notes, summaries, flashcards, quizzes, and step-by-step tools without an API key. Connect a provider in Settings for open-ended generative chat.
+          Hello ${escapeAIHtml(currentUser ? currentUser.name : "Student")}! I'm LearnHub AI V1.0 Orange, your study partner for <strong>${escapeAIHtml(subj)}</strong> (${escapeAIHtml(userClass)}).<br><br>
+          We're exploring <em>"${escapeAIHtml(topicTitle)}"</em>. The built-in tutor searches your lesson notes, summaries, flashcards, and quizzes, then checks related lessons across your curriculum when needed. It will say when the saved material does not cover your question.
           <ul style="margin: 0.5rem 0 0 1.25rem; font-size: 0.88rem; line-height: 1.5;">
             <li>💬 <strong>Concept Tutor:</strong> Get explanations grounded in this lesson.</li>
             <li>🔢 <strong>Step-by-Step Solver:</strong> Type any math equation or physics formula to solve with full working.</li>
@@ -1535,15 +1644,16 @@ function escapeAIHtml(value) {
   })[character]);
 }
 
-function renderAIQuizQuestion(question, topicTitle, heading) {
+function renderAIQuizQuestion(question, topicTitle, heading, sourceTopic = null) {
   const options = Array.isArray(question.options) ? question.options : [];
   const answer = Number(question.answer);
   const explanation = encodeURIComponent(String(question.explanation || "")).replace(/'/g, "%27");
-  const topic = currentSubjectData?.topics?.[activeTopicIndex];
+  const topic = sourceTopic || currentSubjectData?.topics?.[activeTopicIndex];
   const hint = typeof question.hint === "string" && question.hint.trim()
     ? question.hint.trim()
     : topic?.objectives?.[0] || `Recall the main idea from your lesson on ${topicTitle}, then eliminate options that do not fit.`;
   const labels = ["A", "B", "C", "D", "E", "F"];
+  const mistakeKey = encodeURIComponent(getAIMistakeKey(currentSubjectName || "General", topic?.title || topicTitle, question.question)).replace(/'/g, "%27");
   return `
     <h4>❓ ${escapeAIHtml(heading)}: ${escapeAIHtml(topicTitle)}</h4>
     <p style="font-weight: 600; font-size: 1rem; margin-bottom: 0.75rem; line-height: 1.5;">${escapeAIHtml(question.question)}</p>
@@ -1558,7 +1668,7 @@ function renderAIQuizQuestion(question, topicTitle, heading) {
           style="text-align: left; padding: 0.65rem 1rem; border-radius: 8px; border: 2px solid var(--border); background: var(--bg-soft); cursor: pointer; font-size: 0.95rem; font-family: var(--font-main); transition: all 0.15s; display:flex; align-items:center; gap:0.6rem;"
           onmouseover="if(!this.disabled)this.style.borderColor='var(--primary)'"
           onmouseout="if(!this.disabled&&!this.dataset.selected)this.style.borderColor='var(--border)'"
-          onclick="checkInlineQuizAnswer(this, ${index}, ${answer}, '${explanation}')">
+          onclick="checkInlineQuizAnswer(this, ${index}, ${answer}, '${explanation}', '${mistakeKey}')">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);font-weight:700;font-size:0.85rem;flex-shrink:0;">${labels[index] || index + 1}</span>
           ${escapeAIHtml(option)}
         </button>
@@ -1629,6 +1739,69 @@ function buildAIStudyPlan() {
     <p>Made for ${escapeAIHtml(currentUser.class)} in ${escapeAIHtml(currentUser.country)}, using your saved lesson completion and quiz results. Focus is ordered from topics that may need the most attention.</p>
     <ol class="ai-study-plan-list">${daysOfPlan}</ol>
     <p class="muted">Keep sessions manageable. If you miss a day, continue with the next session rather than trying to catch up all at once.</p>
+  `);
+}
+
+function buildAITopicRevisionSheet() {
+  const topic = currentSubjectData?.topics?.[activeTopicIndex];
+  if (!topic) {
+    appendAIMessage("system", "Open a subject and select a lesson topic before building a revision sheet.");
+    return;
+  }
+  const summaries = Array.isArray(topic.summary) ? topic.summary : [];
+  const objectives = Array.isArray(topic.objectives) ? topic.objectives : [];
+  const cards = Array.isArray(topic.flashcards) ? topic.flashcards.slice(0, 6) : [];
+  const notes = String(topic.notes || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[#*_`>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 1400);
+  const list = items => items.length
+    ? `<ul>${items.map(item => `<li>${escapeAIHtml(item)}</li>`).join("")}</ul>`
+    : "<p class=\"muted\">No items are available for this section in the selected lesson.</p>";
+  appendAIMessage("ai", `
+    <h4>📚 Revision sheet: ${escapeAIHtml(topic.title)}</h4>
+    <p>Made from this lesson’s curriculum content. Use it for a quick review, then close your notes and recall the ideas.</p>
+    <div class="ai-solver-step"><strong>Key takeaways</strong>${list(summaries)}</div>
+    <div class="ai-solver-step"><strong>Check that you can</strong>${list(objectives)}</div>
+    ${notes ? `<details class="ai-revision-notes"><summary>Open lesson notes</summary><p>${escapeAIHtml(notes)}${String(topic.notes || "").length > 1400 ? "…" : ""}</p></details>` : ""}
+    ${cards.length ? `<div class="ai-solver-step"><strong>Recall prompts</strong>${cards.map(card => `<details class="ai-revision-notes"><summary>${escapeAIHtml(card.q)}</summary><p>${escapeAIHtml(card.a)}</p></details>`).join("")}</div>` : ""}
+    <p class="muted">This sheet only uses the selected lesson’s saved content.</p>
+  `);
+}
+
+function buildAITopicPracticeSet() {
+  const topics = currentSubjectData?.topics || [];
+  const topic = topics[activeTopicIndex];
+  if (!topic) {
+    appendAIMessage("system", "Open a subject and select a lesson topic before starting a practice set.");
+    return;
+  }
+  const mistakes = getCurrentAIMistakes();
+  const questions = topics.flatMap(sourceTopic => (Array.isArray(sourceTopic.quiz) ? sourceTopic.quiz : []).map(question => {
+    const key = getAIMistakeKey(currentSubjectName, sourceTopic.title, question.question);
+    const mistakeCount = Number(mistakes[key]?.count || 0);
+    const quizKey = getTopicStorageKey(currentSubjectName, sourceTopic.title);
+    const score = Number(studentState.quizScores?.[quizKey]?.percentage);
+    const scorePriority = Number.isFinite(score) ? Math.max(0, 70 - score) * 2 : 10;
+    return { question, topic: sourceTopic, mistakeCount, priority: mistakeCount * 100 + scorePriority };
+  }));
+  if (!questions.length) {
+    appendAIMessage("system", `There is no question bank for ${escapeAIHtml(currentSubjectName)} yet. Review lesson flashcards or open the CBT Practice tab.`);
+    return;
+  }
+  for (let index = questions.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [questions[index], questions[swapIndex]] = [questions[swapIndex], questions[index]];
+  }
+  questions.sort((a, b) => b.priority - a.priority);
+  const selected = questions.slice(0, Math.min(5, questions.length));
+  appendAIMessage("ai", `
+    <h4>✍️ ${selected.length}-question practice set: ${escapeAIHtml(currentSubjectName)}</h4>
+    <p>Missed questions and lower-scoring topics are prioritized. Try each one before revealing a hint; explanations appear when you choose an answer.</p>
+    ${selected.map((item, index) => `<section class="ai-practice-question"><p class="muted">${escapeAIHtml(item.topic.title)}${item.mistakeCount ? " · Review question" : ""}</p>${renderAIQuizQuestion(item.question, item.topic.title, `Question ${index + 1}`, item.topic)}</section>`).join("")}
+    <p class="muted">Questions are drawn across this subject. Missed-question reminders stay in this browser and clear when you answer correctly.</p>
   `);
 }
 
@@ -1783,11 +1956,15 @@ function updateAIResponseControls(isPending) {
   const assignmentSubject = document.getElementById("ai-assignment-subject");
   const assignmentButton = document.querySelector("#ai-assignment-form button[type='submit']");
   const clearButton = document.getElementById("ai-clear-chat-btn");
+  const revisionSheetButton = document.getElementById("ai-revision-sheet-btn");
+  const practiceSetButton = document.getElementById("ai-practice-set-btn");
   if (input) input.disabled = isPending;
   if (sendButton) sendButton.disabled = isPending;
   if (assignmentQuestion) assignmentQuestion.disabled = isPending;
   if (assignmentSubject) assignmentSubject.disabled = isPending;
   if (assignmentButton) assignmentButton.disabled = isPending;
+  if (revisionSheetButton) revisionSheetButton.disabled = isPending;
+  if (practiceSetButton) practiceSetButton.disabled = isPending;
   if (clearButton) clearButton.disabled = isPending;
   document.querySelectorAll(".ai-prompt-chip, .ai-mode-pill").forEach(button => {
     button.disabled = isPending;
@@ -1947,6 +2124,30 @@ function solveQuantumProblem(inputQuery) {
       : null;
   };
   const formatScientific = value => Number(value).toExponential(3);
+
+  const asksCascadeWavelengths = /different wavelengths|possible wavelengths|how many.*wavelength|number of.*wavelength/.test(lower)
+    && /emitt|drop|fall|decay|cascade/.test(lower);
+  if (asksCascadeWavelengths && /hydrogen|electron|ground state|energy level/.test(lower)) {
+    const levels = [...lower.matchAll(/\bn\s*=?\s*(\d+)\b/g)].map(match => Number(match[1]));
+    const highestLevel = levels.length ? Math.max(...levels) : null;
+    if (highestLevel && highestLevel >= 2 && highestLevel <= 100) {
+      const count = highestLevel * (highestLevel - 1) / 2;
+      const transitions = [];
+      for (let upper = highestLevel; upper >= 2; upper--) {
+        for (let lowerLevel = upper - 1; lowerLevel >= 1; lowerLevel--) {
+          transitions.push(`${upper} → ${lowerLevel}`);
+        }
+      }
+      return `
+        <h4>⚛️ Possible Hydrogen Emission Wavelengths</h4>
+        <div class="ai-solver-step"><strong>Key idea:</strong> Each direct drop between two different energy levels emits a photon with its own wavelength.</div>
+        <div class="ai-solver-step"><strong>Levels available:</strong> n = 1, 2, …, ${highestLevel}. Count every pair of levels: <strong>N = n(n − 1) / 2</strong>.</div>
+        <div class="ai-solver-step"><strong>Substitute:</strong> N = ${highestLevel}(${highestLevel} − 1) / 2 = <strong>${count}</strong>.</div>
+        <div class="ai-solver-step"><strong>Possible transitions:</strong> ${transitions.join(", ")}.</div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Answer: ${count} different wavelengths.</strong> These are the possible transitions across all decay paths; one individual cascade can emit fewer photons.</div>
+      `;
+    }
+  }
 
   const transition = lower.match(/\b(?:from\s*)?n\s*=?\s*(\d+)\s*(?:to|->|→)\s*n?\s*=?\s*(\d+)\b/);
   if (transition) {
@@ -2109,6 +2310,7 @@ function solveQuantumProblem(inputQuery) {
 function solveScientificProblem(inputQuery, subjectContext = currentSubjectName) {
   const q = inputQuery.trim();
   const lower = q.toLowerCase();
+  if (/hydrogen/.test(lower) && /wavelength|emitted|emission/.test(lower)) return solveQuantumProblem(q);
   if (/\b(quantum|photon|de\s*broglie|heisenberg|uncertainty|hydrogen transition|hydrogen energy level)\b/.test(lower)) {
     return solveQuantumProblem(q);
   }
@@ -2522,10 +2724,22 @@ function getRelevantLessonLines(query, topic) {
     "about", "after", "again", "also", "and", "are", "can", "could", "explain", "for",
     "from", "give", "help", "how", "into", "make", "more", "please", "show", "simple",
     "simply", "some", "that", "the", "this", "through", "what", "when", "where", "which",
-    "with", "would", "your", "topic", "lesson", "analogy", "example", "real", "life"
+    "with", "would", "your", "topic", "lesson", "analogy", "example", "real", "life",
+    "does", "did", "why", "who", "whom", "whose", "their", "them", "they", "its", "was",
+    "were", "being", "been", "has", "have", "had", "will", "shall", "should", "could",
+    "there", "these", "those", "each", "much", "many", "most", "often", "using", "used"
   ]);
-  const terms = [...new Set((query.toLowerCase().match(/[a-z0-9]{3,}/g) || [])
+  const rawTerms = [...new Set((query.toLowerCase().match(/[a-z0-9]{3,}/g) || [])
     .filter(term => !ignoredTerms.has(term)))];
+  const termVariants = rawTerms.map(term => {
+    const variants = [term];
+    if (term.endsWith("ies") && term.length > 4) variants.push(`${term.slice(0, -3)}y`);
+    if (term.endsWith("ing") && term.length > 5) variants.push(term.slice(0, -3), `${term.slice(0, -3)}e`);
+    if (term.endsWith("ed") && term.length > 4) variants.push(term.slice(0, -2), `${term.slice(0, -1)}`);
+    if (term.endsWith("s") && term.length > 4) variants.push(term.slice(0, -1));
+    return [...new Set(variants)];
+  });
+  const terms = [...new Set(termVariants.flat())];
   if (!terms.length) return [];
 
   const lines = String(topic?.notes || "").split(/\r?\n/)
@@ -2541,7 +2755,11 @@ function getRelevantLessonLines(query, topic) {
   const scoredLines = lines.map((line, index) => ({
     line,
     index,
-    score: terms.reduce((score, term) => score + (line.toLowerCase().includes(term) ? 1 : 0), 0)
+    score: rawTerms.reduce((score, term, termIndex) => {
+      const lineLower = line.toLowerCase();
+      const matched = termVariants[termIndex].some(variant => variant.length >= 3 && lineLower.includes(variant));
+      return score + (matched ? (lineLower.includes(term) ? 2 : 1) : 0);
+    }, 0)
   }));
   const matches = scoredLines.filter(item => item.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index)
@@ -2556,15 +2774,67 @@ function getRelevantLessonLines(query, topic) {
   return [...relevantIndices].sort((a, b) => a - b).slice(0, 6).map(index => lines[index]);
 }
 
-function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectContext = currentSubjectName) {
+function findCurriculumLessonMatch(query, excludedSubject = currentSubjectName, subjectFilter = "") {
+  if (!currentUser) return null;
+  const ignored = new Set(["about","after","and","are","can","could","does","explain","for","from","give","help","how","into","is","make","more","please","show","simple","simply","that","the","this","through","what","when","where","which","why","with","would","your","topic","lesson"]);
+  const terms = [...new Set((String(query).toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(term => !ignored.has(term)))];
+  if (!terms.length) return null;
+
+  let bestMatch = null;
+  for (const subject of getSubjectListForUser()) {
+    if (subjectFilter && subject !== subjectFilter) continue;
+    const curriculum = getSubjectCurriculum(currentUser.country, currentUser.level, currentUser.class, subject);
+    for (const topic of curriculum.topics || []) {
+      const title = String(topic.title || "").toLowerCase();
+      const summary = (topic.summary || []).join(" ").toLowerCase();
+      const notes = String(topic.notes || "").replace(/<[^>]*>/g, " ").toLowerCase();
+      const titleHits = terms.filter(term => title.includes(term)).length;
+      const summaryHits = terms.filter(term => summary.includes(term)).length;
+      const noteHits = terms.filter(term => notes.includes(term)).length;
+      const score = titleHits * 8 + summaryHits * 3 + noteHits;
+      if (score < 3 || !getRelevantLessonLines(query, topic).length) continue;
+      if (!bestMatch || score > bestMatch.score) bestMatch = { subject, topic, score };
+    }
+  }
+  return bestMatch;
+}
+
+function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectContext = currentSubjectName, retrievalQuery = query, allowCrossLessonSearch = true) {
   const subject = (subjectContext || "").toLowerCase();
   const topicKnowledge = getTopicKnowledge(subject, topicTitle);
+  const knowledgeItems = topicKnowledge?.concepts || [];
+  const formulas = topicKnowledge?.formulas || [];
   const summaries = Array.isArray(topic?.summary) ? topic.summary : [];
   const objectives = Array.isArray(topic?.objectives) ? topic.objectives : [];
-  const relevantLines = getRelevantLessonLines(query, topic);
+  const relevantLines = getRelevantLessonLines(retrievalQuery, topic);
   const queryLower = query.toLowerCase();
   const listItems = items => `<ul style="margin: 0.5rem 0 0 1rem; line-height: 1.8;">${items.map(item => `<li>${escapeAIHtml(item)}</li>`).join("")}</ul>`;
   const tip = `<div class="ai-exam-tip-box">💡 <strong>Study tip:</strong> Try explaining this topic out loud in your own words — this is one of the most effective revision techniques.</div>`;
+
+  if (/\b(step by step|teach me|walk me through|break (it|this|the topic) down|explain (it|this) simply)\b/.test(queryLower)) {
+    const firstCard = topic?.flashcards?.[0];
+    if (!summaries.length && !objectives.length && !relevantLines.length && !knowledgeItems.length && !formulas.length && !firstCard) {
+      return `<h4>🧭 Let’s learn ${escapeAIHtml(topicTitle)}</h4><p>I don’t have enough saved lesson content to make a reliable step-by-step explanation yet. Open the lesson notes for this topic, or choose another topic with notes and practice material.</p>`;
+    }
+    const opening = summaries[0] || relevantLines[0] || knowledgeItems[0] || `Start with the topic title: ${topicTitle}. Read the lesson notes once to see how the ideas are connected.`;
+    return `
+      <h4>🧭 Let’s learn ${escapeAIHtml(topicTitle)} step by step</h4>
+      <ol class="ai-guided-steps">
+        <li><strong>Start with the main idea.</strong><br>${escapeAIHtml(opening)}</li>
+        ${knowledgeItems.length ? `<li><strong>Build the key ideas.</strong>${listItems(knowledgeItems.slice(0, 3))}</li>` : relevantLines.length ? `<li><strong>Build from your notes.</strong>${listItems(relevantLines.slice(0, 3))}</li>` : ""}
+        ${formulas.length ? `<li><strong>Apply the method.</strong>${listItems(formulas.slice(0, 3))}</li>` : objectives.length ? `<li><strong>Check your understanding.</strong>${listItems(objectives.slice(0, 2))}</li>` : ""}
+      </ol>
+      ${firstCard ? `<details class="ai-revision-notes"><summary>Try a quick recall question</summary><p><strong>${escapeAIHtml(firstCard.q)}</strong></p><p>${escapeAIHtml(firstCard.a)}</p></details>` : ""}
+      <p class="muted">The explanation is based on the selected lesson content. Ask about one part if you want to go deeper.</p>
+    `;
+  }
+
+  if (/\b(one sentence|in one line|briefly|short answer|quick answer)\b/.test(queryLower)) {
+    const briefAnswer = relevantLines[0] || summaries[0] || knowledgeItems[0];
+    if (briefAnswer) {
+      return `<h4>Quick answer: ${escapeAIHtml(topicTitle)}</h4><p>${escapeAIHtml(briefAnswer)}</p><p class="muted">Short answer based on this lesson’s content.</p>`;
+    }
+  }
 
   // Summary / recap request
   if (/\b(summar(y|ize|ise)|recap|key points|main points|overview)\b/.test(queryLower) && summaries.length) {
@@ -2597,10 +2867,21 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectC
     `;
   }
 
+  if (!relevantLines.length && allowCrossLessonSearch) {
+    const lessonMatch = findCurriculumLessonMatch(retrievalQuery, subjectContext, topic ? "" : subjectContext);
+    if (lessonMatch) {
+      const groundedReply = generateOfflineTutorReply(query, lessonMatch.topic, lessonMatch.topic.title, userClass, lessonMatch.subject, retrievalQuery, false);
+      return `
+        <h4>📚 I found a related lesson</h4>
+        <p>This question matches material in <strong>${escapeAIHtml(lessonMatch.subject)}: ${escapeAIHtml(lessonMatch.topic.title)}</strong>.</p>
+        ${groundedReply}
+        <button type="button" class="ai-tool-button" data-ai-action="open-lesson" data-ai-subject="${escapeAIHtml(lessonMatch.subject)}" data-ai-topic-title="${escapeAIHtml(lessonMatch.topic.title)}">Open this lesson</button>
+      `;
+    }
+  }
+
   // Definition / explanation request
   if (/\b(what is|define|definition|meaning of|explain|describe)\b/.test(queryLower)) {
-    const knowledgeItems = topicKnowledge?.concepts || [];
-    const formulas = topicKnowledge?.formulas || [];
     if (knowledgeItems.length || formulas.length || relevantLines.length) {
       return `
         <h4>📖 ${escapeAIHtml(topicTitle)} — Explained</h4>
@@ -2615,19 +2896,39 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectC
 
   // Relevant lesson lines found
   if (relevantLines.length) {
+    const isComparison = /\b(compare|difference|different|versus|vs\.? )\b/.test(queryLower);
+    const intentLabel = /\b(why|cause|reason)\b/.test(queryLower)
+      ? "Why it matters"
+      : /\b(compare|difference|different|versus|vs\.? )\b/.test(queryLower)
+        ? "Comparison from the lesson"
+        : /\b(how|work|process|happen|happens)\b/.test(queryLower)
+          ? "How it works"
+          : "Short answer";
     return `
       <h4>💡 From your ${escapeAIHtml(topicTitle)} lesson</h4>
-      <p>Here are the most relevant parts of your lesson notes:</p>
-      ${listItems(relevantLines)}
+      ${isComparison && relevantLines.length > 1
+        ? `<div class="ai-solver-step"><strong>${intentLabel}:</strong>${listItems(relevantLines.slice(0, 4))}</div>`
+        : `<div class="ai-solver-step"><strong>${intentLabel}:</strong> ${escapeAIHtml(relevantLines[0])}</div>`}
+      ${!isComparison && relevantLines.length > 1 ? `<details class="ai-revision-notes"><summary>Supporting details from your lesson</summary>${listItems(relevantLines.slice(1))}</details>` : ""}
       ${summaries.length ? `<div class="ai-solver-step"><strong>📌 Key takeaway:</strong>${listItems(summaries.slice(0, 2))}</div>` : ""}
       <p class="muted" style="font-size: 0.85rem;">💬 Ask me to <em>summarize</em>, <em>quiz me</em>, or <em>explain with an analogy</em> for deeper understanding.</p>
     `;
   }
 
-  // Analogy request or no match — use knowledge base
-  const knowledgeItems = topicKnowledge?.concepts || [];
-  const formulas = topicKnowledge?.formulas || [];
+  if (allowCrossLessonSearch) {
+    const lessonMatch = findCurriculumLessonMatch(retrievalQuery, subjectContext, topic ? "" : subjectContext);
+    if (lessonMatch) {
+      const groundedReply = generateOfflineTutorReply(query, lessonMatch.topic, lessonMatch.topic.title, userClass, lessonMatch.subject, retrievalQuery, false);
+      return `
+        <h4>ðŸ“š I found a related lesson</h4>
+        <p>This question matches material in <strong>${escapeAIHtml(lessonMatch.subject)}: ${escapeAIHtml(lessonMatch.topic.title)}</strong>.</p>
+        ${groundedReply}
+        <button type="button" class="ai-tool-button" data-ai-action="open-lesson" data-ai-subject="${escapeAIHtml(lessonMatch.subject)}" data-ai-topic-title="${escapeAIHtml(lessonMatch.topic.title)}">Open this lesson</button>
+      `;
+    }
+  }
 
+  // Analogy request or no match — use knowledge base
   if (knowledgeItems.length || formulas.length || summaries.length) {
     const analogyBySubject = {
       mathematics: `Think of <strong>${escapeAIHtml(topicTitle)}</strong> as a logical puzzle — each rule builds on the last, and once you see the pattern, every problem follows the same steps.`,
@@ -2649,7 +2950,7 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectC
       ${formulas.length ? `<div class="ai-solver-step"><strong>📐 Key Formulas:</strong>${listItems(formulas)}</div>` : ""}
       ${summaries.length ? `<div class="ai-solver-step"><strong>📌 Lesson Summary:</strong>${listItems(summaries)}</div>` : ""}
       ${objectives.length ? `<div class="ai-solver-step"><strong>🎯 Learning Goals:</strong>${listItems(objectives.slice(0, 3))}</div>` : ""}
-      <p class="muted" style="font-size: 0.85rem;">Ask me to <em>quiz you</em>, <em>show examples</em>, <em>give a mnemonic</em>, or connect a provider in ⚙️ Settings for open-ended generative answers.</p>
+      <p class="muted" style="font-size: 0.85rem;">Ask me to <em>quiz you</em>, <em>show examples</em>, or <em>give a mnemonic</em>. I’ll use the lesson material available in LearnHub.</p>
     `;
   }
 
@@ -2661,7 +2962,7 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectC
       <ul style="margin: 0.5rem 0 0 1rem; line-height: 1.8;">
         <li>📖 Open the <strong>Lessons tab</strong> and select a topic first</li>
         <li>💬 Ask: <em>"Summarize this topic"</em> or <em>"What are the learning goals?"</em></li>
-        <li>⚙️ Connect <strong>Google Gemini</strong> or another AI provider in Settings for open-ended answers</li>
+        <li>Try asking a shorter question or choose a related lesson from this subject</li>
       </ul>
     </div>
   `;
@@ -2794,7 +3095,8 @@ Respond helpfully and concisely. Use Markdown formatting with **bold**, bullet p
   const asksForCalculation = /\b(solve|solved|calculate|calculation|evaluate|compute|work out)\b/.test(qLower);
   const isBareArithmetic = /^[\d\s()+\-*/.^%]+$/.test(query) && /[+\-*/^]/.test(query);
   const hasEquationOrNumericExpression = /(?:[a-z]\s*[=<>]\s*[-+]?\d)|(?:\d+\s*[+\-*/^=]\s*\d+)/i.test(query);
-  if (mode === "solver" || asksForCalculation || isBareArithmetic || (mode === "assignment" && hasEquationOrNumericExpression)) {
+  const explicitScienceCalculation = mode === "solver" && /\b(hydrogen transition|photon energy|de\s*broglie wavelength|uncertainty in position)\b/.test(qLower);
+  if (asksForCalculation || isBareArithmetic || hasEquationOrNumericExpression || explicitScienceCalculation) {
     return solveScientificProblem(query, responseSubject);
   }
 
@@ -2987,7 +3289,13 @@ Respond helpfully and concisely. Use Markdown formatting with **bold**, bullet p
   }
 
   // 5. CONCEPT TUTOR MODE (DEFAULT)
-  return generateOfflineTutorReply(query, topic, topicTitle, userClass);
+  const isShortFollowUp = query.trim().length <= 55
+    && /^(why\??|how\??|and why\??|and how\??|what about (it|that|this)\??|can you explain more\??|tell me more\??|go deeper\??|give more detail\??)$/i.test(query.trim());
+  const lastStudentQuestion = isShortFollowUp
+    ? [...conversationHistory].reverse().find(message => message.role === "user")?.content
+    : "";
+  const retrievalQuery = lastStudentQuestion ? `${lastStudentQuestion} ${query}` : query;
+  return generateOfflineTutorReply(query, topic, topicTitle, userClass, responseSubject, retrievalQuery);
 }
 
 // ----------------- COMPREHENSIVE TOPIC KNOWLEDGE BASE -----------------
@@ -3042,13 +3350,19 @@ function getTopicKnowledge(subject, topicTitle) {
 }
 
 // Global handler for inline quiz answer clicks in AI chat
-window.checkInlineQuizAnswer = function(selectedButton, selectedIndex, correctIndex, explanationEncoded) {
+window.checkInlineQuizAnswer = function(selectedButton, selectedIndex, correctIndex, explanationEncoded, mistakeKeyEncoded = "") {
   if (!selectedButton || selectedButton.disabled) return;
   const optionButtons = selectedButton.parentElement?.querySelectorAll("button") || [];
   optionButtons.forEach(button => { button.disabled = true; button.style.cursor = "not-allowed"; });
   const explanation = escapeAIHtml(decodeURIComponent(explanationEncoded || ""));
+  let mistakeKey = "";
+  try { mistakeKey = decodeURIComponent(mistakeKeyEncoded || ""); } catch (_) { mistakeKey = ""; }
   
   if (selectedIndex === correctIndex) {
+    if (mistakeKey) {
+      const [subject, topicTitle, ...questionParts] = mistakeKey.split("||");
+      updateAIMistake(subject, topicTitle, questionParts.join("||"), true);
+    }
     selectedButton.style.borderColor = "var(--success)";
     selectedButton.style.background = "var(--success-light)";
     selectedButton.style.fontWeight = "700";
@@ -3062,6 +3376,10 @@ window.checkInlineQuizAnswer = function(selectedButton, selectedIndex, correctIn
     addXP(10);
     updateHeroMetrics();
   } else {
+    if (mistakeKey) {
+      const [subject, topicTitle, ...questionParts] = mistakeKey.split("||");
+      updateAIMistake(subject, topicTitle, questionParts.join("||"), false);
+    }
     selectedButton.style.borderColor = "var(--danger)";
     selectedButton.style.background = "var(--danger-light)";
     const correctBtn = optionButtons[correctIndex];
@@ -3090,8 +3408,25 @@ function setupAITutorActions() {
   const notesList = document.getElementById("ai-saved-notes-list");
   const chatBox = document.getElementById("ai-chat-box");
 
+  document.getElementById("nav-ai-notes-btn")?.addEventListener("click", () => {
+    if (!currentUser) return;
+    if (!currentSubjectName) {
+      const firstSubject = getSubjectListForUser()[0];
+      if (!firstSubject) {
+        showToast("No subjects are available for your learning profile yet.", "info");
+        return;
+      }
+      openSubjectWorkspace(firstSubject);
+    }
+    switchWorkspaceTab("ai-tutor");
+    if (notesPanel?.hidden) notesToggle?.click();
+    notesPanel?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
   document.getElementById("ai-build-study-plan-btn")?.addEventListener("click", buildAIStudyPlan);
   document.getElementById("ai-revision-btn")?.addEventListener("click", showAIRevisionRecommendations);
+  document.getElementById("ai-revision-sheet-btn")?.addEventListener("click", buildAITopicRevisionSheet);
+  document.getElementById("ai-practice-set-btn")?.addEventListener("click", buildAITopicPracticeSet);
 
   notesToggle?.addEventListener("click", () => {
     if (!notesPanel) return;
@@ -3122,6 +3457,17 @@ function setupAITutorActions() {
   });
 
   chatBox?.addEventListener("click", event => {
+    const openLessonButton = event.target.closest('[data-ai-action="open-lesson"]');
+    if (openLessonButton) {
+      const subject = openLessonButton.dataset.aiSubject;
+      const topicTitle = openLessonButton.dataset.aiTopicTitle;
+      if (!getSubjectListForUser().includes(subject)) return;
+      openSubjectWorkspace(subject);
+      const topicIndex = currentSubjectData.topics.findIndex(topic => topic.title === topicTitle);
+      if (topicIndex >= 0) loadTopicContent(topicIndex);
+      switchWorkspaceTab("lessons");
+      return;
+    }
     const button = event.target.closest('[data-ai-action="show-hint"]');
     if (!button) return;
     const hint = button.parentElement?.querySelector(".ai-quiz-hint");
@@ -4848,7 +5194,42 @@ function setupCodePlaygroundActions() {
 }
 
 // ================= BOOTSTRAP APPLICATION =================
+async function watchForAppUpdates() {
+  const readVersion = async () => {
+    const response = await fetch("/api/app-version", { cache: "no-store" });
+    if (!response.ok) throw new Error("Update check failed");
+    const data = await response.json();
+    return data.version;
+  };
+  try {
+    let currentVersion = await readVersion();
+    let waitingForSafeReload = false;
+    window.setInterval(async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const latestVersion = await readVersion();
+        if (latestVersion === currentVersion) return;
+        const focusedField = document.activeElement;
+        const hasDraft = focusedField && /^(INPUT|TEXTAREA)$/.test(focusedField.tagName)
+          && String(focusedField.value || "").trim().length > 0;
+        if (hasDraft) {
+          if (!waitingForSafeReload) showToast("A LearnHub update is ready. It will load after you finish typing.", "info");
+          waitingForSafeReload = true;
+          return;
+        }
+        currentVersion = latestVersion;
+        window.location.reload();
+      } catch (_) {
+        // Keep the current app usable when the update endpoint is temporarily unavailable.
+      }
+    }, 20000);
+  } catch (_) {
+    // Update checks are optional; the app can still start if the server is offline.
+  }
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
+  watchForAppUpdates();
   // ================= LOADING SCREEN =================
   const loadingScreen = document.getElementById("app-loading-screen");
   const loadingBar = document.getElementById("loading-bar-fill");
@@ -4882,6 +5263,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }, 400);
   }
   initTheme();
+  setupFocusSession();
   setLoadingProgress(20, "Setting up your interface...");
   setupCountryCascade();
   setupQuickDemoProfiles();

@@ -6,7 +6,7 @@
   <title>LearnHub — Modern Multi-National Learning Platform</title>
   <meta name="description" content="Comprehensive curriculum-aligned digital learning platform for Nigerian secondary & primary schools and international curricula with notes, CBT quizzes, and assignments.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <link rel="stylesheet" href="/asset/style.css?v=4.0.2">
+  <link rel="stylesheet" href="/asset/style.css?v=1.0-orange.3">
 </head>
 <body>
 
@@ -83,6 +83,7 @@
         <button id="profile-edit-btn" class="secondary sm" title="Edit Educational Level / Class">
           <span id="nav-country-flag">🇳🇬</span> <span id="nav-class-badge">SSS 1</span> ▾
         </button>
+        <button type="button" id="nav-ai-notes-btn" class="secondary sm" title="Open saved AI study notes">📒 My notes</button>
         <button id="logout-button" class="outline sm">Log Out</button>
       </div>
     </div>
@@ -130,7 +131,7 @@
               <h3>Key Features</h3>
               <ul class="feature-list">
                 <li><strong>📚 Full Curriculum:</strong> Nursery to University, 24 topics per subject per class</li>
-                <li><strong>🤖 LearnHub AI V4.0:</strong> Six tutor modes, assignment help, quantum calculations, study plans, guided practice, revision advice, and saved notes</li>
+                <li><strong>🤖 LearnHub AI V1.0 Orange:</strong> Six tutor modes, assignment help, quantum calculations, study plans, guided practice, revision advice, and saved notes</li>
                 <li><strong>🧮 Advanced Calculator:</strong> Graphing, matrices, fractions, conversions, statistics, probability, and scientific functions</li>
                 <li><strong>⏱️ CBT Practice:</strong> WAEC/NECO/JAMB format with instant rationale</li>
                 <li><strong>📝 Assignments:</strong> Auto-evaluated with rubric feedback</li>
@@ -305,6 +306,28 @@
               <div class="metric-label">Assignments</div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="focus-panel" aria-labelledby="focus-title">
+        <div class="focus-copy">
+          <span class="focus-kicker">STUDY SPRINT</span>
+          <h2 id="focus-title">A little focus goes a long way</h2>
+          <p class="muted">Set a short session, choose a subject, and work through one topic at a time.</p>
+          <div class="focus-controls">
+            <label class="sr-only" for="focus-subject">Choose a subject</label>
+            <select id="focus-subject" aria-label="Focus session subject"><option value="">Choose a subject</option></select>
+            <label class="sr-only" for="focus-duration">Session length</label>
+            <select id="focus-duration" aria-label="Focus session length">
+              <option value="15">15 minutes</option><option value="25" selected>25 minutes</option><option value="45">45 minutes</option>
+            </select>
+            <button type="button" id="focus-start-btn" class="primary">Start session</button>
+            <button type="button" id="focus-reset-btn" class="secondary">Reset</button>
+          </div>
+        </div>
+        <div class="focus-clock" aria-live="polite">
+          <span id="focus-timer">25:00</span>
+          <small id="focus-status">Ready when you are</small>
         </div>
       </section>
 
@@ -689,7 +712,7 @@
                 <div style="display: flex; align-items: center; gap: 0.75rem;">
                   <div style="font-size: 2.2rem;">🤖</div>
                   <div>
-                    <h3 style="margin: 0;">LearnHub AI Study Assistant <span class="ai-version-badge">V4.0</span></h3>
+                    <h3 style="margin: 0;">LearnHub AI Study Assistant <span class="ai-version-badge">V1.0 Orange</span></h3>
                     <p class="muted" style="margin: 0.2rem 0 0 0; font-size: 0.88rem;">Curriculum help, personalized study plans, guided practice, progress-based revision, and saved notes.</p>
                   </div>
                 </div>
@@ -719,7 +742,7 @@
                 <button type="button" class="ai-mode-pill" data-mode="mnemonics">🧠 Memory Mnemonics</button>
               </div>
 
-              <div class="ai-v4-toolbar" role="group" aria-label="LearnHub AI V4 study tools">
+              <div class="ai-v4-toolbar" role="group" aria-label="LearnHub AI V1.0 Orange study tools">
                 <label class="ai-tool-control" for="ai-plan-days">
                   <span>Plan length</span>
                   <select id="ai-plan-days">
@@ -739,6 +762,8 @@
                 </label>
                 <button type="button" id="ai-build-study-plan-btn" class="ai-tool-button">🗓️ Build study plan</button>
                 <button type="button" id="ai-revision-btn" class="ai-tool-button">🎯 Review my progress</button>
+                <button type="button" id="ai-revision-sheet-btn" class="ai-tool-button">📚 Build lesson revision sheet</button>
+                <button type="button" id="ai-practice-set-btn" class="ai-tool-button">✍️ Build practice set</button>
                 <button type="button" id="ai-saved-notes-toggle-btn" class="ai-tool-button" aria-expanded="false" aria-controls="ai-saved-notes-panel">📒 My notes</button>
               </div>
 
@@ -752,7 +777,10 @@
 
               <!-- Quick Prompt Suggestions -->
               <div class="ai-quick-prompts" id="ai-quick-prompts">
+                <button class="ai-prompt-chip" data-prompt="Explain the main idea of this lesson in one sentence.">⚡ One-sentence answer</button>
+                <button class="ai-prompt-chip" data-prompt="Compare the main ideas in this lesson.">⚖️ Compare lesson ideas</button>
                 <button class="ai-prompt-chip" data-prompt="Explain this topic in simpler terms with a real-life analogy.">💡 Explain simply with analogy</button>
+                <button class="ai-prompt-chip" data-prompt="Teach me this topic step by step, then give me one recall question.">🧭 Teach me step by step</button>
                 <button class="ai-prompt-chip" data-prompt="Summarize this lesson in key points.">📚 Summarize this lesson</button>
                 <button class="ai-prompt-chip" data-prompt="List the learning goals for this lesson.">🎯 Show learning goals</button>
                 <button class="ai-prompt-chip" data-prompt="Solve a step-by-step sample calculation for this topic.">🔢 Step-by-step solved calculation</button>
@@ -766,7 +794,7 @@
                 <div class="ai-assignment-heading">
                   <div>
                     <strong>📝 Assignment Helper</strong>
-                    <p>Enter a maths problem or another assignment question for guided help.</p>
+                    <p>Use this for a one-off homework question. Choose its subject for focused, step-by-step help; the answer appears in the conversation below.</p>
                   </div>
                   <label class="ai-tool-control" for="ai-assignment-subject">
                     <span>Subject</span>
@@ -797,13 +825,14 @@
                 <div class="ai-message ai">
                   <div style="font-size: 1.5rem;">🤖</div>
                   <div class="ai-bubble">
-                    I'm LearnHub AI V4.0, your study partner. I can help with assignments, explain lessons, solve introductory quantum calculations, build a study plan, give hints before practice answers, recommend what to revise, and save useful replies as notes.
+                    I'm LearnHub AI V1.0 Orange, your study partner. I can help with assignments, explain lessons, solve introductory quantum calculations, build a study plan, give hints before practice answers, recommend what to revise, and save useful replies as notes.
                   </div>
                 </div>
               </div>
 
+              <div class="ai-chat-label"><strong>Chat with LearnHub AI</strong><span>Ongoing questions follow the tutor mode selected above.</span></div>
               <form id="ai-input-form" class="ai-input-row">
-                <input type="text" id="ai-input-text" placeholder="Ask a question or enter an equation to solve..." required autocomplete="off">
+                <input type="text" id="ai-input-text" placeholder="Ask a follow-up or enter an equation to solve..." required autocomplete="off" aria-label="Continue chatting with LearnHub AI">
                 <button type="submit" class="primary">
                   <span>Send</span> <span>➤</span>
                 </button>
@@ -969,7 +998,7 @@
         <button type="button" id="close-ai-model-modal-btn" class="ai-model-modal-close" title="Close">&times;</button>
       </div>
       <div class="ai-model-modal-body">
-        <p style="font-size:.9rem;line-height:1.6;margin-bottom:.75rem;">LearnHub AI V4.0 is a <strong>LearnHub study assistant</strong>. Its built-in tools run in your browser and use the selected curriculum and your saved learning progress without an API key. It is not a separately trained generative language model, so open-ended answers are limited to the built-in content and tools.</p>
+        <p style="font-size:.9rem;line-height:1.6;margin-bottom:.75rem;">LearnHub AI V1.0 Orange is a <strong>LearnHub study assistant</strong>. Its built-in tools run in your browser and use the selected curriculum and your saved learning progress without an API key. It is not a separately trained generative language model, so open-ended answers are limited to the built-in content and tools.</p>
         
         <h4>🎯 Study modes</h4>
         <ul>
@@ -982,9 +1011,9 @@
         </ul>
 
         <h4>📚 Built-in learning content</h4>
-        <p>Responses use the selected lesson where it provides notes, summaries, objectives, flashcards, or questions. For broader generative conversation, you can optionally connect Gemini or an OpenAI-compatible provider in Settings; that requires your own provider API key and an internet connection.</p>
+        <p>The built-in tutor searches your selected lesson first, then looks across other subjects in your class curriculum when it cannot find a match. Answers link back to the lesson they use. Answer quality improves as lessons gain useful notes, summaries, examples, and quizzes.</p>
 
-        <h4>✨ V4.0 study tools</h4>
+        <h4>✨ V1.0 Orange study tools</h4>
         <ul>
           <li><strong>📝 Assignment Helper:</strong> Enter a question, choose a subject, and get worked help from built-in materials or a connected AI provider.</li>
           <li><strong>🗓️ Personalized study planner:</strong> Build a 7-, 14-, or 30-day plan from your selected subject and lesson topics.</li>
@@ -1244,6 +1273,7 @@
   <!-- Scripts -->
   <script src="/asset/curriculum.js?v=4.0.4"></script>
   <script src="/asset/calculator-core.js?v=4.0.2"></script>
-  <script src="/asset/app.js?v=4.0.3"></script>
+  <script src="/asset/app.js?v=1.0-orange.6"></script>
 </body>
 </html>
+

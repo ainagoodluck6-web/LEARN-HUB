@@ -2963,6 +2963,43 @@ button {
 .feature-list li{margin:.4rem 0}
 .achievement-list{margin:0;padding:0 0 0 1.25rem;line-height:2}
 .achieve-number{font-weight:700;color:var(--primary);font-size:1.1rem;margin-right:.5rem}
+
+/* LearnHub V4 Neutral study sprint */
+.ai-tutor-container{--primary:#c65d12;--primary-hover:#9a4510;--primary-light:#ffead8;--primary-gradient:linear-gradient(135deg,#b94f0d 0%,#e27a24 100%);--border-focus:#d66b18}
+[data-theme="dark"] .ai-tutor-container{--primary:#ffad70;--primary-hover:#ffd0ad;--primary-light:rgba(249,115,22,.2);--primary-gradient:linear-gradient(135deg,#a4470d 0%,#c65d12 100%);--border-focus:#fb923c}
+.ai-tutor-container .ai-version-badge{background:#ffead8;color:#9a4510}
+[data-theme="dark"] .ai-tutor-container .ai-version-badge{background:rgba(249,115,22,.2);color:#ffd0ad}
+.ai-chat-label{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:.8rem 0 .4rem;color:var(--text-main);font-size:.82rem}
+.ai-chat-label span{color:var(--text-muted);font-size:.75rem}
+.ai-guided-steps{padding-left:1.35rem;line-height:1.65}
+.ai-guided-steps>li{padding:.55rem .25rem}
+.ai-revision-notes{padding:.7rem .85rem;margin:.65rem 0;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-soft)}
+.ai-revision-notes summary{cursor:pointer;color:var(--primary);font-weight:700}
+.ai-revision-notes p{margin:.6rem 0 0;line-height:1.6}
+.ai-practice-question{padding:.75rem 0;margin:.6rem 0;border-top:1px solid var(--border)}
+@media(max-width:600px){
+  #nav-student-chips{width:100%;gap:.4rem!important;flex-wrap:wrap}
+  #nav-ai-notes-btn{min-height:40px}
+  .ai-v4-toolbar{align-items:stretch;padding:.6rem}
+  .ai-tool-control{flex:1 1 calc(50% - .5rem);min-width:0}
+  .ai-tool-control select{width:100%;min-width:0}
+  .ai-tool-button{min-height:42px;flex:1 1 calc(50% - .5rem)}
+  .ai-input-row{gap:.4rem}
+  .ai-input-row input{min-width:0}
+  .ai-chat-label{align-items:flex-start;flex-direction:column}
+}
+.focus-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.5rem;padding:1.5rem 1.75rem;margin:0 0 1.5rem;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
+.focus-kicker{display:inline-block;margin-bottom:.35rem;color:var(--text-muted);font-size:.7rem;font-weight:800;letter-spacing:.14em}
+.focus-copy h2{font-size:1.2rem;margin-bottom:.3rem}
+.focus-copy p{margin:0;font-size:.88rem}
+.focus-controls{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:1rem}
+.focus-controls select{width:auto;min-width:145px;padding:.58rem .75rem;font-size:.84rem}
+.focus-controls button{padding:.58rem .9rem;font-size:.84rem}
+.focus-clock{width:142px;height:142px;border:1px solid var(--border);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg-soft);font-variant-numeric:tabular-nums}
+.focus-clock span{font-family:var(--font-heading);font-size:2rem;font-weight:700;letter-spacing:.02em}
+.focus-clock small{max-width:115px;text-align:center;color:var(--text-muted);font-size:.65rem;line-height:1.3}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:680px){.focus-panel{grid-template-columns:1fr;padding:1.25rem}.focus-clock{width:110px;height:110px;grid-row:1;justify-self:end;margin-bottom:-.25rem}.focus-clock span{font-size:1.6rem}.focus-copy{grid-row:1;align-self:start}.focus-controls{align-items:stretch}.focus-controls select,.focus-controls button{flex:1 1 calc(50% - .55rem);min-width:0}}
 .mission .showcase-icon{color:var(--primary)}
 .vision .showcase-icon{color:var(--success)}
 .features .showcase-icon{color:var(--accent)}
