@@ -430,7 +430,6 @@ label {
   letter-spacing: -0.5px;
   background: var(--primary-gradient);
   -webkit-background-clip: text;
-  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
