@@ -3,10 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (() => {
+      const host = location.hostname;
+      if ((host === "localhost" || host === "127.0.0.1") && location.port !== "3002") {
+        const routes = { "/index.html": "/", "/admin/index.html": "/admin", "/contact.html": "/contact", "/videos.html": "/videos", "/asset/index.html": "/", "/asset/contact.html": "/contact", "/asset/videos.html": "/videos" };
+        const path = routes[location.pathname] || location.pathname;
+        location.replace(`${location.protocol}//${host}:3002${path}${location.search}${location.hash}`);
+      }
+    })();
+  </script>
   <title>LearnHub — Modern Multi-National Learning Platform</title>
   <meta name="description" content="Comprehensive curriculum-aligned digital learning platform for Nigerian secondary & primary schools and international curricula with notes, CBT quizzes, and assignments.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <link rel="stylesheet" href="/asset/style.css?v=1.0-orange.3">
+  <link rel="stylesheet" href="/asset/style.css?v=2.0-solaris.1">
 </head>
 <body>
 
@@ -131,7 +141,7 @@
               <h3>Key Features</h3>
               <ul class="feature-list">
                 <li><strong>📚 Full Curriculum:</strong> Nursery to University, 24 topics per subject per class</li>
-                <li><strong>🤖 LearnHub AI V1.0 Orange:</strong> Six tutor modes, assignment help, quantum calculations, study plans, guided practice, revision advice, and saved notes</li>
+                <li><strong>🤖 LearnHub AI V2.0 Solaris:</strong> Answers general questions, coding, math &amp; quantum calculations, six tutor modes, study plans, guided practice, and saved notes</li>
                 <li><strong>🧮 Advanced Calculator:</strong> Graphing, matrices, fractions, conversions, statistics, probability, and scientific functions</li>
                 <li><strong>⏱️ CBT Practice:</strong> WAEC/NECO/JAMB format with instant rationale</li>
                 <li><strong>📝 Assignments:</strong> Auto-evaluated with rubric feedback</li>
@@ -306,6 +316,49 @@
               <div class="metric-label">Assignments</div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="events-panel" aria-labelledby="events-title">
+        <div class="events-panel-heading">
+          <div>
+            <span class="events-kicker">LEARNHUB COMMUNITY</span>
+            <h2 id="events-title">Upcoming events</h2>
+            <p class="muted">Find live lessons, revision sessions, and other LearnHub activities here.</p>
+          </div>
+          <span class="events-calendar-icon" aria-hidden="true">&#128197;</span>
+        </div>
+        <div class="events-list" aria-label="Planned LearnHub events">
+          <article class="event-item">
+            <span class="event-item-icon" aria-hidden="true">&#128218;</span>
+            <div><h3>Study Skills Workshop</h3><p>Plan revision, take better notes, and prepare for tests.</p></div>
+            <span class="event-status">Details coming soon</span>
+          </article>
+          <article class="event-item">
+            <span class="event-item-icon" aria-hidden="true">&#127891;</span>
+            <div><h3>WAEC, NECO &amp; JAMB Revision Clinic</h3><p>Focused exam practice and revision support.</p></div>
+            <span class="event-status">Details coming soon</span>
+          </article>
+          <article class="event-item">
+            <span class="event-item-icon" aria-hidden="true">&#128172;</span>
+            <div><h3>Ask a Tutor Live Q&amp;A</h3><p>Bring your questions and learn together.</p></div>
+            <span class="event-status">Details coming soon</span>
+          </article>
+          <article class="event-item">
+            <span class="event-item-icon" aria-hidden="true">&#10133;</span>
+            <div><h3>Maths Problem-Solving Session</h3><p>Work through challenging questions step by step.</p></div>
+            <span class="event-status">Details coming soon</span>
+          </article>
+          <article class="event-item">
+            <span class="event-item-icon" aria-hidden="true">&#129514;</span>
+            <div><h3>Science Quiz Challenge</h3><p>Test your knowledge with a fun science challenge.</p></div>
+            <span class="event-status">Details coming soon</span>
+          </article>
+          <article class="event-item">
+            <span class="event-item-icon" aria-hidden="true">&#127919;</span>
+            <div><h3>Study Goals &amp; Planning Session</h3><p>Set goals and build a study plan that works for you.</p></div>
+            <span class="event-status">Details coming soon</span>
+          </article>
         </div>
       </section>
 
@@ -712,8 +765,8 @@
                 <div style="display: flex; align-items: center; gap: 0.75rem;">
                   <div style="font-size: 2.2rem;">🤖</div>
                   <div>
-                    <h3 style="margin: 0;">LearnHub AI Study Assistant <span class="ai-version-badge">V1.0 Orange</span></h3>
-                    <p class="muted" style="margin: 0.2rem 0 0 0; font-size: 0.88rem;">Curriculum help, personalized study plans, guided practice, progress-based revision, and saved notes.</p>
+                    <h3 style="margin: 0;">LearnHub AI Study Assistant <span class="ai-version-badge">V2.0 Solaris</span></h3>
+                    <p class="muted" style="margin: 0.2rem 0 0 0; font-size: 0.88rem;">General Q&amp;A, step-by-step math &amp; science solver, coding help, study plans, guided practice, and saved notes.</p>
                   </div>
                 </div>
                 <div style="display: flex; gap: 0.5rem;">
@@ -742,7 +795,7 @@
                 <button type="button" class="ai-mode-pill" data-mode="mnemonics">🧠 Memory Mnemonics</button>
               </div>
 
-              <div class="ai-v4-toolbar" role="group" aria-label="LearnHub AI V1.0 Orange study tools">
+              <div class="ai-v4-toolbar" role="group" aria-label="LearnHub AI V2.0 Solaris study tools">
                 <label class="ai-tool-control" for="ai-plan-days">
                   <span>Plan length</span>
                   <select id="ai-plan-days">
@@ -825,7 +878,7 @@
                 <div class="ai-message ai">
                   <div style="font-size: 1.5rem;">🤖</div>
                   <div class="ai-bubble">
-                    I'm LearnHub AI V1.0 Orange, your study partner. I can help with assignments, explain lessons, solve introductory quantum calculations, build a study plan, give hints before practice answers, recommend what to revise, and save useful replies as notes.
+                    I'm <strong>LearnHub AI V2.0 Solaris</strong>, your intelligent study assistant. Ask me <em>any</em> academic, coding, math, science, or general knowledge question—or use the tools above for study plans, revision sheets, practice sets, and assignment help.
                   </div>
                 </div>
               </div>
@@ -924,6 +977,10 @@
           <input type="password" id="ai-api-key-input" placeholder="Paste your API key here" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false">
         </div>
         <div id="ai-connection-result" style="display:none; padding: 0.6rem 0.9rem; border-radius: 8px; font-size: 0.88rem; margin-bottom: 1rem;"></div>
+        <label style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.85rem; font-size: 0.88rem; cursor: pointer;">
+          <input type="checkbox" id="ai-web-lookup-toggle" checked style="width: auto;">
+          <span>Allow live encyclopedia lookup when offline knowledge needs broader facts (for general questions)</span>
+        </label>
         <small class="muted" style="display: block; margin-bottom: 1rem;">Keys are stored in this browser only. Use a server-side proxy for public deployments.</small>
         <div style="display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap;">
           <button type="button" id="test-ai-connection-btn" class="secondary">🔌 Test Connection</button>
@@ -994,26 +1051,26 @@
   <div id="ai-model-modal" class="ai-model-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ai-model-modal-title">
     <div class="ai-model-modal">
       <div class="ai-model-modal-header">
-        <h3 id="ai-model-modal-title" class="ai-model-modal-title"><span>🧠</span> About LearnHub AI</h3>
+        <h3 id="ai-model-modal-title" class="ai-model-modal-title"><span>☀️</span> About LearnHub AI V2.0 Solaris</h3>
         <button type="button" id="close-ai-model-modal-btn" class="ai-model-modal-close" title="Close">&times;</button>
       </div>
       <div class="ai-model-modal-body">
-        <p style="font-size:.9rem;line-height:1.6;margin-bottom:.75rem;">LearnHub AI V1.0 Orange is a <strong>LearnHub study assistant</strong>. Its built-in tools run in your browser and use the selected curriculum and your saved learning progress without an API key. It is not a separately trained generative language model, so open-ended answers are limited to the built-in content and tools.</p>
+        <p style="font-size:.9rem;line-height:1.6;margin-bottom:.75rem;"><strong>LearnHub AI V2.0 Solaris</strong> is LearnHub's upgraded intelligent study model. It combines full-curriculum search across all subjects, a 75+ concept multi-subject knowledge base, an expanded math/calculus/physics/coding solver, and optional live encyclopedia &amp; cloud LLM providers so it can answer general and academic questions naturally.</p>
         
         <h4>🎯 Study modes</h4>
         <ul>
-          <li><strong>💬 Concept Tutor:</strong> Lesson-based summaries, key ideas, and examples</li>
-          <li><strong>🔢 Step-by-Step Solver:</strong> Supported arithmetic and science calculations</li>
+          <li><strong>💬 Concept Tutor:</strong> Explains any curriculum, coding, or general topic clearly with analogies and examples</li>
+          <li><strong>🔢 Step-by-Step Solver:</strong> Algebra, quadratics, simultaneous equations, calculus derivatives/integrals, geometry, finance, physics &amp; chemistry</li>
           <li><strong>⚛️ Quantum Solver:</strong> Photon energy, de Broglie wavelength, hydrogen transitions, and position-momentum uncertainty</li>
           <li><strong>📝 Exam Practice:</strong> Lesson-bank questions or clearly labelled original practice—not official past-paper extracts</li>
           <li><strong>❓ Quiz Me:</strong> Interactive curriculum multiple-choice questions when available</li>
           <li><strong>🧠 Memory Mnemonics:</strong> Subject-based memory aids</li>
         </ul>
 
-        <h4>📚 Built-in learning content</h4>
-        <p>The built-in tutor searches your selected lesson first, then looks across other subjects in your class curriculum when it cannot find a match. Answers link back to the lesson they use. Answer quality improves as lessons gain useful notes, summaries, examples, and quizzes.</p>
+        <h4>📚 Multi-layered intelligence</h4>
+        <p>V2.0 Solaris checks your active lesson first, searches across all subjects, solves equations and writes code examples natively, uses its built-in multi-subject encyclopedia, and optionally checks live reference summaries or a connected Gemini / OpenAI model when online.</p>
 
-        <h4>✨ V1.0 Orange study tools</h4>
+        <h4>✨ V2.0 Solaris study tools</h4>
         <ul>
           <li><strong>📝 Assignment Helper:</strong> Enter a question, choose a subject, and get worked help from built-in materials or a connected AI provider.</li>
           <li><strong>🗓️ Personalized study planner:</strong> Build a 7-, 14-, or 30-day plan from your selected subject and lesson topics.</li>
@@ -1273,7 +1330,7 @@
   <!-- Scripts -->
   <script src="/asset/curriculum.js?v=4.0.4"></script>
   <script src="/asset/calculator-core.js?v=4.0.2"></script>
-  <script src="/asset/app.js?v=1.0-orange.6"></script>
+  <script src="/asset/app.js?v=2.0-solaris.1"></script>
 </body>
 </html>
 

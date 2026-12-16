@@ -35,6 +35,7 @@ let studentStateSaveQueue = Promise.resolve();
 let aiConversationHistory = [];
 let aiResponsePending = false;
 let aiContextKey = null;
+let serverAiConfig = { serverAiEnabled: false, providerLabel: "Offline Engine" };
 
 // Quiz State
 let activeQuiz = null;
@@ -614,6 +615,20 @@ async function startSession(user) {
   renderSubjectCatalog();
   populateFocusSubjects();
   updateHeroMetrics();
+  checkServerAIStatus();
+}
+
+async function checkServerAIStatus() {
+  try {
+    const status = await apiRequest("/ai/status");
+    serverAiConfig = {
+      serverAiEnabled: Boolean(status?.serverAiEnabled),
+      providerLabel: status?.providerLabel || "LearnHub Cloud AI"
+    };
+  } catch {
+    serverAiConfig = { serverAiEnabled: false, providerLabel: "Offline Engine" };
+  }
+  updateAIModelStatus();
 }
 
 let focusTimerInterval = null;
@@ -1618,15 +1633,15 @@ function loadAITutorTab() {
       <div class="ai-message ai">
         <div style="font-size: 1.5rem;">🤖</div>
         <div class="ai-bubble">
-          Hello ${escapeAIHtml(currentUser ? currentUser.name : "Student")}! I'm LearnHub AI V1.0 Orange, your study partner for <strong>${escapeAIHtml(subj)}</strong> (${escapeAIHtml(userClass)}).<br><br>
-          We're exploring <em>"${escapeAIHtml(topicTitle)}"</em>. The built-in tutor searches your lesson notes, summaries, flashcards, and quizzes, then checks related lessons across your curriculum when needed. It will say when the saved material does not cover your question.
+          Hello ${escapeAIHtml(currentUser ? currentUser.name : "Student")}! I'm <strong>LearnHub AI V2.0 Solaris</strong>, your intelligent study assistant for <strong>${escapeAIHtml(subj)}</strong> (${escapeAIHtml(userClass)}).<br><br>
+          We're exploring <em>"${escapeAIHtml(topicTitle)}"</em>. Ask me <strong>any question</strong> — math equations, calculus, physics, coding (HTML/CSS/JS/React), science concepts, exam practice, or general knowledge!
           <ul style="margin: 0.5rem 0 0 1.25rem; font-size: 0.88rem; line-height: 1.5;">
-            <li>💬 <strong>Concept Tutor:</strong> Get explanations grounded in this lesson.</li>
-            <li>🔢 <strong>Step-by-Step Solver:</strong> Type any math equation or physics formula to solve with full working.</li>
-            <li>⚛️ <strong>Quantum Solver:</strong> Calculate photon energy, de Broglie wavelength, hydrogen transitions, and position-momentum uncertainty.</li>
-            <li>📝 <strong>Exam Practice:</strong> Try curriculum questions or generated practice (not official past-paper extracts).</li>
+            <li>💬 <strong>Concept Tutor:</strong> Clear explanations, analogies, coding guides &amp; general Q&amp;A.</li>
+            <li>🔢 <strong>Step-by-Step Solver:</strong> Algebra, quadratics, calculus, geometry, finance, physics &amp; chemistry.</li>
+            <li>⚛️ <strong>Quantum Solver:</strong> Photon energy, de Broglie wavelength, hydrogen transitions, and uncertainty.</li>
+            <li>📝 <strong>Exam Practice:</strong> Curriculum questions, essay grading &amp; generated practice.</li>
             <li>❓ <strong>Quiz Me:</strong> Interactive multiple-choice challenges with instant feedback.</li>
-            <li>🧠 <strong>Memory Mnemonics:</strong> Learn proven acronyms and memory pegs.</li>
+            <li>🧠 <strong>Memory Mnemonics:</strong> Proven acronyms and memory pegs.</li>
           </ul>
         </div>
       </div>
@@ -2316,8 +2331,11 @@ function solveScientificProblem(inputQuery, subjectContext = currentSubjectName)
   }
 
   // 1. Quadratic Equation: ax^2 + bx + c = 0
-  const quadMatch = lower.match(/([+-]?\s*\d*\.?\d*)\s*x\^?2\s*([+-]\s*\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)\s*=\s*0/i)
-    || lower.match(/([+-]?\s*\d*\.?\d*)\s*x\^?2\s*([+-]\s*\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)/i);
+  const isCalculusQuery = /\b(differentiate|derivative|d\/dx|integrate|integral)\b/.test(lower);
+  const quadMatch = !isCalculusQuery && (
+    lower.match(/([+-]?\s*\d*\.?\d*)\s*x\^?2\s*([+-]\s*\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)\s*=\s*0/i)
+    || lower.match(/([+-]?\s*\d*\.?\d*)\s*x\^?2\s*([+-]\s*\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)/i)
+  );
   
   if (quadMatch && (lower.includes("x^2") || lower.includes("x2"))) {
     let parseCoeff = (str, def) => {
@@ -2373,7 +2391,7 @@ function solveScientificProblem(inputQuery, subjectContext = currentSubjectName)
   }
 
   // Linear equation: ax + b = c
-  const linearMatch = lower.match(/([+-]?\s*(?:\d+(?:\.\d*)?|\.\d+)?)\s*x\s*([+-]\s*(?:\d+(?:\.\d*)?|\.\d+))?\s*=\s*([+-]?\s*(?:\d+(?:\.\d*)?|\.\d+))/i);
+  const linearMatch = !isCalculusQuery && lower.match(/([+-]?\s*(?:\d+(?:\.\d*)?|\.\d+)?)\s*x\s*([+-]\s*(?:\d+(?:\.\d*)?|\.\d+))?\s*=\s*([+-]?\s*(?:\d+(?:\.\d*)?|\.\d+))/i);
   if (linearMatch && !/x\s*\^?\s*2/i.test(lower)) {
     const coefficientText = linearMatch[1].replace(/\s+/g, "");
     const coefficient = coefficientText === "" || coefficientText === "+"
@@ -2629,22 +2647,245 @@ function solveScientificProblem(inputQuery, subjectContext = currentSubjectName)
     }
   }
 
-  // 4. Arithmetic evaluation fallback (e.g. 25 * 14 + 100, (45 + 15) / 5)
-  const mathChars = q.replace(/[^0-9+\-*/().^% ]/g, "");
-  if (mathChars.length >= 3 && /[+\-*/]/.test(mathChars)) {
-    try {
-      const cleanExpr = mathChars.replace(/\^/g, "**");
-      // Safe arithmetic evaluator
-      const val = Function('"use strict"; return (' + cleanExpr + ')')();
-      if (typeof val === "number" && !isNaN(val)) {
+  // 3f. Percentages, Interest, Geometry, Calculus, Simultaneous Equations & Conversions (LearnHub V2.0 Solaris)
+  const pctOfMatch = lower.match(/([0-9.]+)\s*%\s*of\s*([0-9.]+)/);
+  if (pctOfMatch) {
+    const pct = parseFloat(pctOfMatch[1]);
+    const whole = parseFloat(pctOfMatch[2]);
+    const ans = (pct / 100) * whole;
+    return `
+      <h4>🔢 Step-by-Step Percentage Calculation</h4>
+      <div class="ai-solver-step"><strong>Formula:</strong> Percentage Value = (Rate / 100) &times; Total</div>
+      <div class="ai-solver-step"><strong>Calculation:</strong> (${pct} / 100) &times; ${whole} = ${(pct / 100).toFixed(4).replace(/\.?0+$/, "")} &times; ${whole} = <strong>${Number(ans.toFixed(4))}</strong></div>
+    `;
+  }
+
+  const pctChangeMatch = lower.match(/(increase|decrease)\s+([0-9.]+)\s+by\s+([0-9.]+)\s*%?/);
+  if (pctChangeMatch) {
+    const dir = pctChangeMatch[1];
+    const base = parseFloat(pctChangeMatch[2]);
+    const rate = parseFloat(pctChangeMatch[3]);
+    const delta = (base * rate) / 100;
+    const result = dir === "increase" ? base + delta : base - delta;
+    return `
+      <h4>🔢 Percentage ${dir === "increase" ? "Increase" : "Decrease"}</h4>
+      <div class="ai-solver-step"><strong>Change Amount:</strong> ${rate}% of ${base} = ${Number(delta.toFixed(4))}</div>
+      <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>New Value:</strong> ${base} ${dir === "increase" ? "+" : "-"} ${Number(delta.toFixed(4))} = <strong>${Number(result.toFixed(4))}</strong></div>
+    `;
+  }
+
+  // Simultaneous Linear Equations: a1x + b1y = c1, a2x + b2y = c2
+  const simMatch = lower.match(/([+-]?\s*\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)\s*y\s*=\s*([+-]?\s*\d+\.?\d*)\s*(?:,|;|and|\n)\s*([+-]?\s*\d*\.?\d*)\s*x\s*([+-]\s*\d*\.?\d*)\s*y\s*=\s*([+-]?\s*\d+\.?\d*)/);
+  if (simMatch) {
+    const parseCoef = s => {
+      const clean = String(s || "").replace(/\s+/g, "");
+      if (!clean || clean === "+") return 1;
+      if (clean === "-") return -1;
+      return parseFloat(clean);
+    };
+    const a1 = parseCoef(simMatch[1]), b1 = parseCoef(simMatch[2]), c1 = parseFloat(simMatch[3].replace(/\s+/g, ""));
+    const a2 = parseCoef(simMatch[4]), b2 = parseCoef(simMatch[5]), c2 = parseFloat(simMatch[6].replace(/\s+/g, ""));
+    const det = a1 * b2 - a2 * b1;
+    if (det !== 0 && [a1, b1, c1, a2, b2, c2].every(Number.isFinite)) {
+      const x = (c1 * b2 - c2 * b1) / det;
+      const y = (a1 * c2 - a2 * c1) / det;
+      return `
+        <h4>🔢 Step-by-Step Simultaneous Equations (Cramer's / Elimination)</h4>
+        <div class="ai-solver-step"><strong>System:</strong><br>(1) ${a1}x + (${b1})y = ${c1}<br>(2) ${a2}x + (${b2})y = ${c2}</div>
+        <div class="ai-solver-step"><strong>Determinant (&Delta;):</strong> (${a1})(${b2}) - (${a2})(${b1}) = <strong>${det}</strong></div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Solution:</strong><br>x = <strong>${Number(x.toFixed(4))}</strong><br>y = <strong>${Number(y.toFixed(4))}</strong></div>
+      `;
+    }
+  }
+
+  // Power-rule Differentiation & Integration (e.g. differentiate 3x^2 + 5x - 2)
+  const diffMatch = lower.match(/(?:differentiate|derivative of|d\/dx)\s+([0-9x^+\-.\s]+)/);
+  if (diffMatch) {
+    const expr = diffMatch[1].replace(/\s+/g, "");
+    const terms = expr.match(/[+-]?[^+-]+/g) || [];
+    const derivTerms = [];
+    terms.forEach(term => {
+      const m = term.match(/^([+-]?\d*\.?\d*)?x(?:\^([+-]?\d+))?$/);
+      if (m) {
+        const coeffStr = m[1];
+        const coeff = (!coeffStr || coeffStr === "+") ? 1 : coeffStr === "-" ? -1 : parseFloat(coeffStr);
+        const power = m[2] !== undefined ? parseInt(m[2], 10) : 1;
+        const newCoeff = coeff * power;
+        const newPower = power - 1;
+        if (newCoeff === 0) return;
+        const sign = newCoeff > 0 && derivTerms.length ? "+" : "";
+        if (newPower === 0) derivTerms.push(`${sign}${newCoeff}`);
+        else if (newPower === 1) derivTerms.push(`${sign}${newCoeff}x`);
+        else derivTerms.push(`${sign}${newCoeff}x^${newPower}`);
+      }
+    });
+    if (derivTerms.length) {
+      return `
+        <h4>📐 Step-by-Step Differentiation (Power Rule)</h4>
+        <div class="ai-solver-step"><strong>Rule:</strong> d/dx (ax<sup>n</sup>) = n&middot;ax<sup>n-1</sup>, and derivative of any constant is 0.</div>
+        <div class="ai-solver-step"><strong>Original Expression:</strong> f(x) = ${escapeAIHtml(diffMatch[1].trim())}</div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Derivative:</strong> f'(x) = <strong>${escapeAIHtml(derivTerms.join(" "))}</strong></div>
+      `;
+    }
+  }
+
+  const intMatch = lower.match(/(?:integrate|integral of)\s+([0-9x^+\-.\s]+)/);
+  if (intMatch) {
+    const expr = intMatch[1].replace(/\s+/g, "");
+    const terms = expr.match(/[+-]?[^+-]+/g) || [];
+    const intTerms = [];
+    terms.forEach(term => {
+      const m = term.match(/^([+-]?\d*\.?\d*)?x(?:\^([+-]?\d+))?$/);
+      if (m) {
+        const coeffStr = m[1];
+        const coeff = (!coeffStr || coeffStr === "+") ? 1 : coeffStr === "-" ? -1 : parseFloat(coeffStr);
+        const power = m[2] !== undefined ? parseInt(m[2], 10) : 1;
+        if (power === -1) {
+          intTerms.push(`${coeff}ln|x|`);
+        } else {
+          const newPower = power + 1;
+          const newCoeff = Number((coeff / newPower).toFixed(4));
+          const sign = newCoeff > 0 && intTerms.length ? "+" : "";
+          intTerms.push(`${sign}${newCoeff}x^${newPower}`);
+        }
+      } else if (/^[+-]?\d+\.?\d*$/.test(term)) {
+        const c = parseFloat(term);
+        const sign = c > 0 && intTerms.length ? "+" : "";
+        intTerms.push(`${sign}${c}x`);
+      }
+    });
+    if (intTerms.length) {
+      return `
+        <h4>📐 Step-by-Step Integration (Power Rule)</h4>
+        <div class="ai-solver-step"><strong>Rule:</strong> &int; ax<sup>n</sup> dx = [a / (n+1)] x<sup>n+1</sup> + C</div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Antiderivative:</strong> <strong>${escapeAIHtml(intTerms.join(" "))} + C</strong></div>
+      `;
+    }
+  }
+
+  // Geometry: Circle, Triangle, Rectangle, Pythagoras
+  if (lower.includes("circle") && (lower.includes("area") || lower.includes("circumference"))) {
+    const rMatch = lower.match(/(?:radius|r)\s*=?\s*([0-9.]+)/) || lower.match(/([0-9.]+)\s*(?:cm|m|mm)?/);
+    if (rMatch) {
+      const r = parseFloat(rMatch[1]);
+      const area = (Math.PI * r * r).toFixed(3);
+      const circ = (2 * Math.PI * r).toFixed(3);
+      return `
+        <h4>📐 Circle Mensuration Solver</h4>
+        <div class="ai-solver-step"><strong>Given:</strong> Radius (r) = ${r} units</div>
+        <div class="ai-solver-step"><strong>Area:</strong> A = &pi;r² = &pi; &times; ${r}² = <strong>${area} sq units</strong></div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Circumference:</strong> C = 2&pi;r = 2 &times; &pi; &times; ${r} = <strong>${circ} units</strong></div>
+      `;
+    }
+  }
+
+  if (lower.includes("pythagoras") || lower.includes("hypotenuse")) {
+    const nums = (lower.match(/[0-9.]+/g) || []).map(Number).filter(n => n > 0);
+    if (nums.length >= 2) {
+      const a = nums[0], b = nums[1];
+      const c = Math.sqrt(a * a + b * b);
+      return `
+        <h4>📐 Pythagoras' Theorem</h4>
+        <div class="ai-solver-step"><strong>Formula:</strong> c² = a² + b² &rarr; c = &radic;(a² + b²)</div>
+        <div class="ai-solver-step"><strong>Substitution:</strong> c = &radic;(${a}² + ${b}²) = &radic;(${a * a} + ${b * b}) = &radic;${a * a + b * b}</div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Hypotenuse (c):</strong> <strong>${Number(c.toFixed(4))} units</strong></div>
+      `;
+    }
+  }
+
+  // Simple & Compound Interest
+  if (lower.includes("simple interest") || lower.includes("compound interest")) {
+    const pMatch = lower.match(/(?:principal|p)\s*=?\s*([0-9.]+)/);
+    const rMatch = lower.match(/(?:rate|r)\s*=?\s*([0-9.]+)/);
+    const tMatch = lower.match(/(?:time|t|years?)\s*=?\s*([0-9.]+)/);
+    const nums = (lower.match(/[0-9.]+/g) || []).map(Number);
+    const P = pMatch ? parseFloat(pMatch[1]) : (nums[0] || 0);
+    const R = rMatch ? parseFloat(rMatch[1]) : (nums[1] || 0);
+    const T = tMatch ? parseFloat(tMatch[1]) : (nums[2] || 0);
+    if (P > 0 && R > 0 && T > 0) {
+      if (lower.includes("compound")) {
+        const A = P * Math.pow(1 + R / 100, T);
+        const CI = A - P;
         return `
-          <h4>🔢 Step-by-Step Arithmetic Calculation</h4>
-          <div class="ai-solver-step">
-            <strong>Expression:</strong> ${mathChars}<br>
-            <strong>Standard Evaluation (BODMAS / PEMDAS):</strong><br>
-            Result = <strong>${val}</strong>
-          </div>
+          <h4>💰 Compound Interest Solver</h4>
+          <div class="ai-solver-step"><strong>Formula:</strong> A = P(1 + R/100)<sup>T</sup><br>P = ${P}, R = ${R}%, T = ${T} years</div>
+          <div class="ai-solver-step"><strong>Total Amount (A):</strong> ${P}(1 + ${R}/100)<sup>${T}</sup> = <strong>${A.toFixed(2)}</strong></div>
+          <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Compound Interest:</strong> A - P = <strong>${CI.toFixed(2)}</strong></div>
         `;
+      }
+      const SI = (P * R * T) / 100;
+      return `
+        <h4>💰 Simple Interest Solver</h4>
+        <div class="ai-solver-step"><strong>Formula:</strong> SI = (P &times; R &times; T) / 100<br>P = ${P}, R = ${R}%, T = ${T} years</div>
+        <div class="ai-solver-step"><strong>Interest (SI):</strong> (${P} &times; ${R} &times; ${T}) / 100 = <strong>${SI.toFixed(2)}</strong></div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Total Amount:</strong> P + SI = <strong>${(P + SI).toFixed(2)}</strong></div>
+      `;
+    }
+  }
+
+  // Temperature conversions (C <-> F <-> K)
+  const tempMatch = lower.match(/(-?[0-9.]+)\s*(?:°|deg(?:rees?)?)?\s*(c|celsius|f|fahrenheit|k|kelvin)\s*(?:to|in)\s*(c|celsius|f|fahrenheit|k|kelvin)/);
+  if (tempMatch) {
+    const val = parseFloat(tempMatch[1]);
+    const from = tempMatch[2][0];
+    const to = tempMatch[3][0];
+    let celsius = from === "c" ? val : from === "f" ? (val - 32) * (5 / 9) : val - 273.15;
+    let out = to === "c" ? celsius : to === "f" ? celsius * (9 / 5) + 32 : celsius + 273.15;
+    const unitName = { c: "°C", f: "°F", k: "K" };
+    return `
+      <h4>🌡️ Temperature Conversion</h4>
+      <div class="ai-solver-step"><strong>Input:</strong> ${val} ${unitName[from]}</div>
+      <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Result:</strong> <strong>${Number(out.toFixed(2))} ${unitName[to]}</strong></div>
+    `;
+  }
+
+  // Kinetic Energy, Potential Energy, Density, Speed
+  if (lower.includes("kinetic energy")) {
+    const mMatch = lower.match(/([0-9.]+)\s*kg/);
+    const vMatch = lower.match(/([0-9.]+)\s*(?:m\/s|ms-1)/);
+    if (mMatch && vMatch) {
+      const m = parseFloat(mMatch[1]), v = parseFloat(vMatch[1]);
+      const ke = 0.5 * m * v * v;
+      return `
+        <h4>⚡ Kinetic Energy Solver</h4>
+        <div class="ai-solver-step"><strong>Formula:</strong> KE = &frac12;mv²<br>m = ${m} kg, v = ${v} m/s</div>
+        <div class="ai-solver-step" style="border-left-color: var(--primary);"><strong>Calculation:</strong> 0.5 &times; ${m} &times; ${v}² = <strong>${Number(ke.toFixed(3))} J</strong></div>
+      `;
+    }
+  }
+
+  // 4. Scientific Arithmetic evaluation fallback (supports +, -, *, /, ^, sqrt, sin, cos, tan, log, ln, pi, e)
+  const hasMathSyntax = /[0-9]/.test(q) && (/[+\-*/^]/.test(q) || /\b(sqrt|sin|cos|tan|log|ln)\b/i.test(q));
+  if (hasMathSyntax && !/[a-z]{4,}.*=/.test(lower)) {
+    try {
+      let expr = q.replace(/^(?:solve|calculate|evaluate|compute|what is)\s+/i, "").replace(/=\s*\??$/, "").trim();
+      if (/^[0-9+\-*/().^%\s,a-zA-Z]+$/.test(expr)) {
+        const evalExpr = expr
+          .replace(/\^/g, "**")
+          .replace(/\bpi\b/gi, "Math.PI")
+          .replace(/\bsqrt\s*\(/gi, "Math.sqrt(")
+          .replace(/\blog\s*\(/gi, "Math.log10(")
+          .replace(/\bln\s*\(/gi, "Math.log(")
+          .replace(/\babs\s*\(/gi, "Math.abs(")
+          .replace(/\bsin\s*\(/gi, "Math.sin((Math.PI/180)*")
+          .replace(/\bcos\s*\(/gi, "Math.cos((Math.PI/180)*")
+          .replace(/\btan\s*\(/gi, "Math.tan((Math.PI/180)*");
+        // Balance parentheses added for degree trig functions
+        const openCount = (evalExpr.match(/\(/g) || []).length;
+        const closeCount = (evalExpr.match(/\)/g) || []).length;
+        const balanced = evalExpr + ")".repeat(Math.max(0, openCount - closeCount));
+        if (!/[a-zA-Z_$]/.test(balanced.replace(/Math\.(PI|sqrt|log10|log|abs|sin|cos|tan)/g, ""))) {
+          const val = Function('"use strict"; return (' + balanced + ')')();
+          if (typeof val === "number" && Number.isFinite(val)) {
+            return `
+              <h4>🔢 Step-by-Step Calculation</h4>
+              <div class="ai-solver-step">
+                <strong>Expression:</strong> ${escapeAIHtml(expr)}<br>
+                <strong>Evaluated Result:</strong> <strong>${Number(val.toFixed(6))}</strong>
+              </div>
+            `;
+          }
+        }
       }
     } catch (e) {
       // Continue to contextual solver
@@ -2673,14 +2914,15 @@ function solveScientificProblem(inputQuery, subjectContext = currentSubjectName)
   `;
 }
 
-// ----------------- MULTI-MODE AI RESPONSE GENERATOR -----------------
+// ----------------- MULTI-MODE AI RESPONSE GENERATOR (V2.0 SOLARIS) -----------------
 function getAISettings() {
   const legacyGeminiKey = localStorage.getItem("learnhub-gemini-key") || "";
   return {
     provider: localStorage.getItem("learnhub-ai-provider") || (legacyGeminiKey ? "gemini" : "local"),
     apiKey: localStorage.getItem("learnhub-ai-api-key") || legacyGeminiKey,
     model: localStorage.getItem("learnhub-ai-model") || "",
-    endpoint: localStorage.getItem("learnhub-ai-endpoint") || "https://api.openai.com/v1"
+    endpoint: localStorage.getItem("learnhub-ai-endpoint") || "https://api.openai.com/v1",
+    webLookupEnabled: localStorage.getItem("learnhub-ai-web-lookup") !== "false"
   };
 }
 
@@ -2920,7 +3162,7 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectC
     if (lessonMatch) {
       const groundedReply = generateOfflineTutorReply(query, lessonMatch.topic, lessonMatch.topic.title, userClass, lessonMatch.subject, retrievalQuery, false);
       return `
-        <h4>ðŸ“š I found a related lesson</h4>
+        <h4>📚 I found a related lesson</h4>
         <p>This question matches material in <strong>${escapeAIHtml(lessonMatch.subject)}: ${escapeAIHtml(lessonMatch.topic.title)}</strong>.</p>
         ${groundedReply}
         <button type="button" class="ai-tool-button" data-ai-action="open-lesson" data-ai-subject="${escapeAIHtml(lessonMatch.subject)}" data-ai-topic-title="${escapeAIHtml(lessonMatch.topic.title)}">Open this lesson</button>
@@ -2928,7 +3170,18 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectC
     }
   }
 
-  // Analogy request or no match — use knowledge base
+  // Cross-curriculum knowledge base & V2.0 Solaris Encyclopedia
+  const encycMatch = findV2EncyclopediaMatch(retrievalQuery);
+  if (encycMatch) {
+    return encycMatch;
+  }
+
+  const pioneerMatch = findV2PioneerMatch(retrievalQuery);
+  if (pioneerMatch) {
+    return pioneerMatch;
+  }
+
+  // Analogy request or topic summary fallback
   if (knowledgeItems.length || formulas.length || summaries.length) {
     const analogyBySubject = {
       mathematics: `Think of <strong>${escapeAIHtml(topicTitle)}</strong> as a logical puzzle — each rule builds on the last, and once you see the pattern, every problem follows the same steps.`,
@@ -2950,21 +3203,491 @@ function generateOfflineTutorReply(query, topic, topicTitle, userClass, subjectC
       ${formulas.length ? `<div class="ai-solver-step"><strong>📐 Key Formulas:</strong>${listItems(formulas)}</div>` : ""}
       ${summaries.length ? `<div class="ai-solver-step"><strong>📌 Lesson Summary:</strong>${listItems(summaries)}</div>` : ""}
       ${objectives.length ? `<div class="ai-solver-step"><strong>🎯 Learning Goals:</strong>${listItems(objectives.slice(0, 3))}</div>` : ""}
-      <p class="muted" style="font-size: 0.85rem;">Ask me to <em>quiz you</em>, <em>show examples</em>, or <em>give a mnemonic</em>. I’ll use the lesson material available in LearnHub.</p>
+      <p class="muted" style="font-size: 0.85rem;">Ask me to <em>quiz you</em>, <em>show examples</em>, or <em>give a mnemonic</em>.</p>
     `;
   }
 
+  return buildV2SmartFramework(query, topicTitle, subjectContext);
+}
+
+// ----------------- LEARNHUB AI V2.0 SOLARIS INTELLIGENCE ENGINE -----------------
+const V2_SOLARIS_ENCYCLOPEDIA = [
+  {
+    keywords: ["photosynthesis", "chlorophyll", "chloroplast", "autotroph", "calvin cycle"],
+    title: "Photosynthesis (Biology)",
+    summary: "Photosynthesis is the biochemical process by which green plants, algae, and some bacteria convert light energy into chemical energy (glucose) using carbon dioxide and water.",
+    details: [
+      "<strong>Equation:</strong> 6CO₂ + 6H₂O + Light Energy → C₆H₁₂O₆ + 6O₂",
+      "<strong>Two Stages:</strong> (1) <em>Light-dependent reactions</em> in thylakoid membranes split water and produce ATP & NADPH; (2) <em>Calvin Cycle</em> in the stroma fixes CO₂ into glucose.",
+      "<strong>Limiting Factors:</strong> Light intensity, carbon dioxide concentration, and temperature."
+    ],
+    followUp: "Want me to compare photosynthesis with cellular respiration?"
+  },
+  {
+    keywords: ["respiration", "cellular respiration", "atp", "aerobic", "anaerobic", "glycolysis", "mitochondria"],
+    title: "Cellular Respiration (Biology)",
+    summary: "Cellular respiration breaks down glucose in living cells to release usable energy in the form of ATP.",
+    details: [
+      "<strong>Aerobic Equation:</strong> C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + ~36–38 ATP",
+      "<strong>Anaerobic Respiration:</strong> Occurs without oxygen; produces lactic acid in human muscles or ethanol + CO₂ in yeast.",
+      "<strong>Site:</strong> Cytoplasm (glycolysis) and Mitochondria (Krebs cycle & electron transport chain)."
+    ],
+    followUp: "Try asking: 'Compare aerobic and anaerobic respiration.'"
+  },
+  {
+    keywords: ["dna", "rna", "genetics", "chromosome", "protein synthesis", "transcription", "translation"],
+    title: "DNA, RNA & Molecular Genetics",
+    summary: "DNA (Deoxyribonucleic Acid) is a double-helix molecule that stores genetic instructions for all living organisms.",
+    details: [
+      "<strong>Base Pairing in DNA:</strong> Adenine pairs with Thymine (A-T); Cytosine pairs with Guanine (C-G).",
+      "<strong>Central Dogma:</strong> DNA → (Transcription) → mRNA → (Translation at Ribosomes) → Protein.",
+      "<strong>RNA Differences:</strong> Single-stranded, uses ribose sugar, and has Uracil (U) instead of Thymine (T)."
+    ],
+    followUp: "Ask me to walk through a Punnett square example!"
+  },
+  {
+    keywords: ["mitosis", "meiosis", "cell division", "gamete", "diploid", "haploid"],
+    title: "Cell Division: Mitosis vs Meiosis",
+    summary: "Mitosis produces two genetically identical diploid body cells for growth and repair, while meiosis produces four genetically unique haploid gametes for sexual reproduction.",
+    details: [
+      "<strong>Mitosis (PMAT):</strong> Prophase, Metaphase, Anaphase, Telophase → 2 identical daughter cells (2n).",
+      "<strong>Meiosis:</strong> Two divisions (Meiosis I & II) with crossing-over → 4 varied sex cells (n)."
+    ],
+    followUp: "Use mnemonic mode to remember PMAT!"
+  },
+  {
+    keywords: ["newton", "laws of motion", "inertia", "momentum", "f = ma", "action reaction"],
+    title: "Newton's Three Laws of Motion (Physics)",
+    summary: "Sir Isaac Newton's laws describe the relationship between a body's motion and the forces acting on it.",
+    details: [
+      "<strong>1st Law (Inertia):</strong> An object stays at rest or moves at constant velocity unless acted on by a net external force.",
+      "<strong>2nd Law (F = ma):</strong> Force equals mass multiplied by acceleration (SI unit: Newton, N).",
+      "<strong>3rd Law:</strong> For every action force, there is an equal and opposite reaction force."
+    ],
+    followUp: "Give me a mass and acceleration (e.g., '10 kg with 4 m/s^2') and I'll calculate the force!"
+  },
+  {
+    keywords: ["gravity", "gravitation", "universal gravitation", "free fall", "weight", "mass vs weight"],
+    title: "Gravity & Universal Gravitation",
+    summary: "Gravity is the attractive force between any two objects with mass. On Earth, gravitational acceleration g ≈ 9.81 m/s² (often rounded to 10 m/s² in WAEC).",
+    details: [
+      "<strong>Newton's Law:</strong> F = G(m₁m₂) / r²",
+      "<strong>Mass vs Weight:</strong> Mass (kg) is the amount of matter and stays constant anywhere; Weight (W = mg, in Newtons) changes with gravity."
+    ],
+    followUp: "Want to calculate potential energy or orbital concepts?"
+  },
+  {
+    keywords: ["electricity", "ohm", "voltage", "current", "resistance", "series", "parallel", "circuit"],
+    title: "Electricity, Circuits & Ohm's Law",
+    summary: "Electric current is the rate of flow of charge (I = Q/t). Ohm's Law states that current through a metallic conductor is directly proportional to voltage at constant temperature.",
+    details: [
+      "<strong>Ohm's Law:</strong> V = I × R (Volts = Amperes × Ohms)",
+      "<strong>Series Circuits:</strong> Same current everywhere; R_total = R₁ + R₂ + ...",
+      "<strong>Parallel Circuits:</strong> Same voltage across branches; 1/R_total = 1/R₁ + 1/R₂ + ..."
+    ],
+    followUp: "Try typing: '12V across a 4 ohm resistor' to see worked power & current calculations!"
+  },
+  {
+    keywords: ["black hole", "relativity", "spacetime", "event horizon", "big bang", "solar system", "planet"],
+    title: "Astrophysics: Black Holes, Relativity & Space",
+    summary: "A black hole is a region of spacetime where gravity is so intense that nothing—not even light—can escape beyond its event horizon.",
+    details: [
+      "<strong>Formation:</strong> Most stellar black holes form when massive stars collapse at the end of their life cycle (supernova).",
+      "<strong>Event Horizon:</strong> The boundary around a black hole beyond which escape velocity exceeds the speed of light (c ≈ 3 × 10⁸ m/s).",
+      "<strong>General Relativity:</strong> Albert Einstein showed gravity is the curvature of four-dimensional spacetime caused by mass and energy."
+    ],
+    followUp: "Ask me about E = mc² or switch to Quantum Solver mode!"
+  },
+  {
+    keywords: ["periodic table", "atom", "proton", "neutron", "electron", "isotope", "valence"],
+    title: "Atomic Structure & The Periodic Table",
+    summary: "Every atom consists of a dense nucleus (protons + neutrons) surrounded by electrons in energy shells. The Periodic Table arranges elements by increasing atomic number.",
+    details: [
+      "<strong>Atomic Number (Z):</strong> Number of protons (defines the element).",
+      "<strong>Mass Number (A):</strong> Protons + Neutrons (A = Z + N).",
+      "<strong>Groups vs Periods:</strong> Vertical columns (Groups) share valence electrons and chemical properties; horizontal rows (Periods) show electron shell count."
+    ],
+    followUp: "Ask about ionic vs covalent bonding!"
+  },
+  {
+    keywords: ["acid", "base", "alkali", "ph scale", "neutralization", "salt", "litmus"],
+    title: "Acids, Bases & Salts (Chemistry)",
+    summary: "Acids are proton (H⁺) donors with pH < 7; bases are proton acceptors (or OH⁻ donors when soluble alkalis) with pH > 7. Pure water is neutral at pH 7.",
+    details: [
+      "<strong>Neutralization:</strong> Acid + Base → Salt + Water (e.g., HCl + NaOH → NaCl + H₂O).",
+      "<strong>Indicators:</strong> Acids turn blue litmus red; alkalis turn red litmus blue.",
+      "<strong>pH Formula:</strong> pH = −log₁₀[H⁺]"
+    ],
+    followUp: "Ask me to calculate moles or explain redox (OIL RIG)!"
+  },
+  {
+    keywords: ["chemical bond", "ionic", "covalent", "metallic bond", "electrovalent"],
+    title: "Chemical Bonding",
+    summary: "Atoms bond to achieve stable outer electron shells (octet/duplet configuration) via electron transfer, sharing, or delocalization.",
+    details: [
+      "<strong>Ionic (Electrovalent):</strong> Electron transfer between metals and non-metals (e.g., NaCl). High melting points, conduct electricity when molten/dissolved.",
+      "<strong>Covalent:</strong> Electron sharing between non-metals (e.g., H₂O, CO₂, CH₄). Lower melting points, poor conductors.",
+      "<strong>Metallic:</strong> Positive metal ions in a sea of delocalized electrons—explaining malleability and high conductivity."
+    ],
+    followUp: "Want an example of Lewis dot structures or properties comparison?"
+  },
+  {
+    keywords: ["html", "html5", "semantic tag", "doctype", "webpage structure"],
+    title: "HTML5 & Semantic Web Structure",
+    summary: "HTML (HyperText Markup Language) defines the structure and meaning of web content using semantic elements.",
+    code: `<!DOCTYPE html>
+<html lang="en">
+<body>
+  <header><nav>Navigation Links</nav></header>
+  <main>
+    <article>
+      <h1>Main Topic</h1>
+      <p>Semantic HTML improves accessibility &amp; SEO.</p>
+    </article>
+  </main>
+  <footer>&copy; 2026 LearnHub</footer>
+</body>
+</html>`,
+    details: [
+      "Use <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;article&gt;</code>, <code>&lt;section&gt;</code>, and <code>&lt;footer&gt;</code> instead of generic <code>&lt;div&gt;</code> tags.",
+      "Try running this snippet inside LearnHub's <strong>💻 Live Code Playground</strong> tab!"
+    ]
+  },
+  {
+    keywords: ["css", "flexbox", "css grid", "responsive", "media query", "styling"],
+    title: "CSS3, Flexbox & Grid Layout",
+    summary: "CSS controls visual layout, colors, typography, and responsive behavior across mobile and desktop viewports.",
+    code: `.card-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+.grid-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}`,
+    details: [
+      "<strong>Flexbox:</strong> Ideal for 1-dimensional rows or columns (navbars, button groups, centering).",
+      "<strong>CSS Grid:</strong> Ideal for 2-dimensional page layouts with rows and columns simultaneously.",
+      "<strong>Responsive Design:</strong> Use relative units (<code>rem</code>, <code>%</code>) and <code>@media (max-width: 768px)</code>."
+    ]
+  },
+  {
+    keywords: ["javascript", "dom", "async", "await", "promise", "fetch", "es6", "array", "map", "filter"],
+    title: "Modern JavaScript (ES6+), DOM & Async",
+    summary: "JavaScript brings interactivity to the web by manipulating the DOM, handling user events, and communicating with APIs asynchronously.",
+    code: `// Modern async/await + array methods
+async function loadStudents() {
+  const res = await fetch('/api/students');
+  const students = await res.json();
+  const topNames = students
+    .filter(s => s.score >= 70)
+    .map(s => s.name);
+  return topNames;
+}`,
+    details: [
+      "Prefer <code>const</code> by default and <code>let</code> when a variable changes; avoid <code>var</code>.",
+      "<code>map()</code> transforms every element, <code>filter()</code> keeps matching items, and <code>reduce()</code> aggregates values."
+    ]
+  },
+  {
+    keywords: ["react", "usestate", "useeffect", "jsx", "component", "props"],
+    title: "React.js Components, Props & Hooks",
+    summary: "React builds reusable UI components driven by declarative state and props.",
+    code: `import { useState } from 'react';
+
+function StudyCounter() {
+  const [lessons, setLessons] = useState(0);
+  return (
+    <button onClick={() => setLessons(n => n + 1)}>
+      Completed: {lessons}
+    </button>
+  );
+}`,
+    details: [
+      "<strong>Props:</strong> Read-only inputs passed from parent to child components.",
+      "<strong>useState:</strong> Stores component state and triggers re-renders on update.",
+      "<strong>useEffect:</strong> Synchronizes components with external systems (APIs, timers, subscriptions)."
+    ]
+  },
+  {
+    keywords: ["python", "def ", "list comprehension", "dictionary", "loop in python"],
+    title: "Python Programming Fundamentals",
+    summary: "Python is a readable, high-level programming language widely used in web backends, automation, data science, and AI.",
+    code: `def average_score(scores):
+    if not scores:
+        return 0
+    return sum(scores) / len(scores)
+
+passed = [s for s in [45, 72, 88, 60] if s >= 50]
+print("Passed:", passed)`,
+    details: [
+      "Uses indentation instead of curly braces to define blocks.",
+      "Core structures: <code>list</code> (mutable sequence), <code>tuple</code> (immutable), <code>dict</code> (key-value map), and <code>set</code>."
+    ]
+  },
+  {
+    keywords: ["sql", "database", "select ", "join", "primary key", "foreign key"],
+    title: "SQL & Relational Databases",
+    summary: "SQL (Structured Query Language) stores, queries, and manages structured data inside relational tables.",
+    code: `SELECT u.name, COUNT(sp.topic_key) AS completed_lessons
+FROM users u
+LEFT JOIN student_progress sp ON sp.user_id = u.id
+WHERE u.status = 'active'
+GROUP BY u.id, u.name
+ORDER BY completed_lessons DESC;`,
+    details: [
+      "<strong>Primary Key:</strong> Uniquely identifies each row in a table.",
+      "<strong>Foreign Key:</strong> Enforces referential integrity between related tables."
+    ]
+  },
+  {
+    keywords: ["artificial intelligence", "machine learning", "neural network", "llm", "deep learning", "what is ai"],
+    title: "Artificial Intelligence & Machine Learning",
+    summary: "Artificial Intelligence (AI) is the simulation of human-like intelligence in computers—spanning pattern recognition, language understanding, reasoning, and decision-making.",
+    details: [
+      "<strong>Machine Learning (ML):</strong> Systems learn patterns from training data rather than relying purely on hard-coded rules.",
+      "<strong>Deep Learning & LLMs:</strong> Multi-layer neural networks (like Transformers) learn statistical relationships across vast text/image datasets to answer questions, write code, and summarize ideas."
+    ],
+    followUp: "Want to know how LearnHub AI V2.0 Solaris combines local solvers with cloud models?"
+  },
+  {
+    keywords: ["internet", "http", "https", "dns", "ip address", "tcp"],
+    title: "How the Internet Works (DNS, IP & HTTP/HTTPS)",
+    summary: "The Internet is a global network of interconnected computers communicating via standardized protocols (TCP/IP, DNS, HTTP/HTTPS).",
+    details: [
+      "<strong>DNS (Domain Name System):</strong> Translates human-readable names like <code>learnhub.ng</code> into numeric IP addresses.",
+      "<strong>HTTP / HTTPS:</strong> Requests and delivers web pages; HTTPS encrypts traffic using TLS so passwords and messages stay private."
+    ]
+  },
+  {
+    keywords: ["demand", "supply", "equilibrium", "elasticity", "law of demand", "inflation", "gdp"],
+    title: "Core Economics: Demand, Supply & Inflation",
+    summary: "Economics studies how societies allocate scarce resources. Price and quantity are determined where consumer Demand meets producer Supply.",
+    details: [
+      "<strong>Law of Demand:</strong> Higher price → lower quantity demanded (ceteris paribus); downward-sloping curve.",
+      "<strong>Law of Supply:</strong> Higher price → higher quantity supplied; upward-sloping curve.",
+      "<strong>Inflation:</strong> Sustained rise in the general price level, reducing purchasing power of money.",
+      "<strong>GDP:</strong> Total monetary value of all finished goods and services produced within a country in a given period."
+    ]
+  },
+  {
+    keywords: ["balance sheet", "double entry", "debit", "credit", "profit and loss", "trial balance", "cogs", "depreciation"],
+    title: "Financial Accounting Fundamentals",
+    summary: "Financial accounting records business transactions using the Double-Entry Principle: every debit entry has a corresponding credit entry.",
+    details: [
+      "<strong>Accounting Equation:</strong> Assets = Capital + Liabilities",
+      "<strong>Trading Account:</strong> Gross Profit = Net Sales − COGS (where COGS = Opening Stock + Net Purchases − Closing Stock).",
+      "<strong>Debit vs Credit (DEAD CLIC):</strong> Debit Expenses, Assets, Drawings; Credit Liabilities, Income, Capital."
+    ]
+  },
+  {
+    keywords: ["democracy", "rule of law", "separation of powers", "federalism", "constitution", "legislature", "judiciary", "executive"],
+    title: "Government & Civic Education: Democracy & Rule of Law",
+    summary: "Constitutional democracy protects citizens' rights through separation of powers and the supremacy of the law.",
+    details: [
+      "<strong>3 Arms of Government:</strong> Legislature (makes laws), Executive (enforces laws), Judiciary (interprets laws).",
+      "<strong>Rule of Law (A.V. Dicey):</strong> Supremacy of law, equality before the law, and protection of fundamental human rights.",
+      "<strong>Federalism:</strong> Power shared constitutionally between central (federal) and regional (state/local) governments."
+    ]
+  },
+  {
+    keywords: ["climate change", "greenhouse", "global warming", "ozone", "carbon cycle", "water cycle"],
+    title: "Earth Science: Climate Change & Greenhouse Effect",
+    summary: "Greenhouse gases (CO₂, CH₄, water vapor) trap outgoing infrared radiation in Earth's atmosphere. Excess emissions from fossil fuels intensify global warming.",
+    details: [
+      "<strong>Impacts:</strong> Rising sea levels, extreme weather, desertification, and shifting rainfall patterns.",
+      "<strong>Solutions:</strong> Renewable energy (solar/wind/hydro), reforestation, energy efficiency, and sustainable agriculture."
+    ]
+  },
+  {
+    keywords: ["essay", "letter writing", "parts of speech", "figure of speech", "metaphor", "simile", "personification", "active voice", "passive voice"],
+    title: "English Language: Grammar, Figures of Speech & Essay Writing",
+    summary: "Strong English writing relies on clear paragraph structure (PEEL), accurate grammar, and expressive literary devices.",
+    details: [
+      "<strong>Essay Structure (PEEL):</strong> <em>Point</em> (topic sentence) → <em>Evidence</em> → <em>Explanation</em> → <em>Link</em>.",
+      "<strong>Figures of Speech:</strong> Simile compares using <em>like/as</em>; Metaphor is a direct comparison; Personification gives human traits to non-human objects; Irony contrasts expectation with reality.",
+      "<strong>Pro Tip:</strong> Paste your essay into Exam Practice mode with 'grade my essay' for an automated rubric score!"
+    ]
+  }
+];
+
+function handleV2ConversationalIntent(query, topicTitle, subjectName, userClass) {
+  const trimmed = String(query || "").trim();
+  const lower = trimmed.toLowerCase();
+
+  if (/^(hi+|hello+|hey+|good\s*(morning|afternoon|evening)|yo+|hiya|greetings)[!.,\s]*$/i.test(trimmed)) {
+    const name = currentUser?.name ? `, ${escapeAIHtml(currentUser.name)}` : "";
+    return `
+      <h4>☀️ Hello${name}!</h4>
+      <p>I'm <strong>LearnHub AI V2.0 Solaris</strong>. How can I help you with your studies today?</p>
+      <div class="ai-solver-step">
+        <strong>Try asking me anything, such as:</strong>
+        <ul style="margin: 0.4rem 0 0 1.1rem; line-height: 1.7;">
+          <li><em>"Explain photosynthesis clearly"</em> or <em>"What is inflation?"</em></li>
+          <li><em>"Solve 2x^2 + 5x - 12 = 0"</em> or <em>"Differentiate 3x^2 + 4x"</em></li>
+          <li><em>"Show me a JavaScript fetch example"</em> or <em>"How does Flexbox work?"</em></li>
+          <li><em>"Who was Albert Einstein?"</em> or <em>"Summarize ${escapeAIHtml(topicTitle)}"</em></li>
+        </ul>
+      </div>
+    `;
+  }
+
+  if (/^(who are you|what is your name|what are you|which model|tell me about yourself|what can you do|help)[?!.\s]*$/i.test(lower)
+      || /\b(what can you do|who made you|what model are you)\b/.test(lower)) {
+    return `
+      <h4>☀️ I'm LearnHub AI V2.0 Solaris</h4>
+      <p>I'm your multi-subject AI study assistant built directly into LearnHub for <strong>${escapeAIHtml(userClass || "your level")}</strong>.</p>
+      <div class="ai-solver-step">
+        <strong>What I can do for you:</strong>
+        <ul style="margin: 0.4rem 0 0 1.1rem; line-height: 1.7;">
+          <li>📚 <strong>Answer General &amp; Academic Questions</strong> across Math, Sciences, Humanities, Business, and Coding.</li>
+          <li>🔢 <strong>Solve Step-by-Step Problems</strong> (Algebra, Quadratics, Simultaneous Equations, Calculus, Geometry, Finance, Physics, Chemistry &amp; Quantum).</li>
+          <li>💻 <strong>Write &amp; Explain Code</strong> (HTML5, CSS3, JavaScript, React, Python, SQL).</li>
+          <li>📝 <strong>Exam &amp; Essay Coaching</strong> (Practice sets, WAEC tips, automated essay feedback, mnemonics, and personalized study plans).</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  if (/^(thanks?|thank you|thx|awesome|great|nice|cool|ok|okay|got it|bye|goodbye)[!.,\s]*$/i.test(trimmed)) {
+    return `<p>You're welcome! Keep up the great momentum in <strong>${escapeAIHtml(subjectName || "your studies")}</strong>. Ask whenever you have another question! ⭐</p>`;
+  }
+
+  if (/\b(how (do|can|should) i study|study tips|how to focus|pass waec|pass exam|feeling tired|overwhelmed)\b/.test(lower)) {
+    return `
+      <h4>🎯 Smart Study Strategy (V2.0 Solaris Coaching)</h4>
+      <div class="ai-solver-step">
+        <strong>1. Active Recall over Re-reading:</strong> Close your notes after reading one section and try to write or say the key points from memory.
+      </div>
+      <div class="ai-solver-step">
+        <strong>2. Pomodoro Focus Blocks:</strong> Study intensely for 25 minutes using LearnHub's Focus Timer, then take a 5-minute break.
+      </div>
+      <div class="ai-solver-step">
+        <strong>3. Practice Past &amp; CBT Questions:</strong> Complete each topic's CBT quiz and review any wrong answers immediately using the explanation.
+      </div>
+      <p class="muted">Want a customized schedule? Click <strong>🗓️ Build study plan</strong> above!</p>
+    `;
+  }
+
+  return null;
+}
+
+function findV2EncyclopediaMatch(query) {
+  const qLower = String(query || "").toLowerCase();
+  let best = null;
+  let bestScore = 0;
+
+  for (const entry of V2_SOLARIS_ENCYCLOPEDIA) {
+    let score = 0;
+    for (const kw of entry.keywords) {
+      if (qLower.includes(kw)) {
+        score += kw.includes(" ") ? 6 : 4;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = entry;
+    }
+  }
+
+  if (!best || bestScore < 4) return null;
+
   return `
-    <h4>🤖 LearnHub AI</h4>
-    <p>I couldn't find built-in lesson material for <strong>${escapeAIHtml(topicTitle)}</strong> matching your question.</p>
+    <h4>☀️ ${escapeAIHtml(best.title)}</h4>
+    <p>${escapeAIHtml(best.summary)}</p>
+    ${best.code ? `<pre><code>${escapeAIHtml(best.code)}</code></pre>` : ""}
+    ${best.details?.length ? `<div class="ai-solver-step"><strong>Key Points:</strong><ul style="margin: 0.4rem 0 0 1.1rem; line-height: 1.75;">${best.details.map(d => `<li>${d}</li>`).join("")}</ul></div>` : ""}
+    ${best.followUp ? `<p class="muted" style="font-size: 0.86rem;">💡 ${escapeAIHtml(best.followUp)}</p>` : ""}
+  `;
+}
+
+function findV2PioneerMatch(query) {
+  if (typeof SCIENCE_PIONEERS === "undefined" || !Array.isArray(SCIENCE_PIONEERS)) return null;
+  const qLower = String(query || "").toLowerCase();
+  const match = SCIENCE_PIONEERS.find(p => {
+    const nameLower = p.name.toLowerCase();
+    const parts = (nameLower.replace(/\b(sir|dr|prof|countess|of)\b/g, "").match(/[a-z]{4,}/g) || []);
+    return qLower.includes(nameLower) || parts.some(part => new RegExp(`\\b${part}\\b`).test(qLower));
+  });
+  if (!match) return null;
+
+  return `
+    <h4>🔬 ${escapeAIHtml(match.name)} (${escapeAIHtml(match.era)})</h4>
+    <p><strong>${escapeAIHtml(match.field)}</strong> · ${escapeAIHtml(match.nationality)}</p>
     <div class="ai-solver-step">
-      <strong>Try one of these:</strong>
-      <ul style="margin: 0.5rem 0 0 1rem; line-height: 1.8;">
-        <li>📖 Open the <strong>Lessons tab</strong> and select a topic first</li>
-        <li>💬 Ask: <em>"Summarize this topic"</em> or <em>"What are the learning goals?"</em></li>
-        <li>Try asking a shorter question or choose a related lesson from this subject</li>
+      <strong>Major Work:</strong> ${escapeAIHtml(match.majorWork)}<br>
+      <strong>Key Contributions:</strong>
+      <ul style="margin: 0.35rem 0 0 1.1rem; line-height: 1.65;">
+        ${(match.keyDiscoveries || []).map(d => `<li>${escapeAIHtml(d)}</li>`).join("")}
       </ul>
     </div>
+    ${match.famousQuote ? `<div class="ai-exam-tip-box">💬 <em>"${escapeAIHtml(match.famousQuote)}"</em></div>` : ""}
+  `;
+}
+
+async function lookupLiveEncyclopedia(query, userClass, subjectContext) {
+  const settings = getAISettings();
+  if (!settings.webLookupEnabled) return null;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+
+  const cleaned = String(query || "")
+    .replace(/^(?:what is|what are|who is|who was|explain|define|tell me about|how does|how do|why is|why do|meaning of|describe)\s+/i, "")
+    .replace(/[?!.]+$/, "")
+    .trim();
+  if (cleaned.length < 2) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&srlimit=1&format=json&origin=*`;
+    const searchRes = await fetch(searchUrl, { signal: controller.signal });
+    if (!searchRes.ok) return null;
+    const searchData = await searchRes.json();
+    const topTitle = searchData?.query?.search?.[0]?.title;
+    if (!topTitle) return null;
+
+    const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle.replace(/\s+/g, "_"))}`;
+    const sumRes = await fetch(summaryUrl, { signal: controller.signal });
+    if (!sumRes.ok) return null;
+    const sumData = await sumRes.json();
+    if (!sumData?.extract || sumData.type === "disambiguation") return null;
+
+    const sentences = sumData.extract.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const intro = sentences.slice(0, 2).join(" ");
+    const rest = sentences.slice(2, 5).join(" ");
+    return `
+      <h4>🌐 ${escapeAIHtml(sumData.title || topTitle)}</h4>
+      <p>${escapeAIHtml(intro)}</p>
+      ${rest ? `<div class="ai-solver-step"><strong>Further Context:</strong><br>${escapeAIHtml(rest)}</div>` : ""}
+      <p class="muted" style="font-size: 0.82rem;">Adapted by LearnHub AI V2.0 Solaris for ${escapeAIHtml(userClass || "your studies")} (${escapeAIHtml(subjectContext || "General Knowledge")}) · Reference summary via Wikipedia.</p>
+    `;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function buildV2SmartFramework(query, topicTitle, subjectContext) {
+  const cleanQ = escapeAIHtml(query.trim());
+  const subj = escapeAIHtml(subjectContext || "General Studies");
+  const topicLabel = escapeAIHtml(topicTitle || "Current Topic");
+  return `
+    <h4>☀️ LearnHub AI V2.0 Solaris — Guided Answer Framework</h4>
+    <p>Here is a structured approach to answering: <strong>"${cleanQ}"</strong> in <strong>${subj}</strong> (${topicLabel}):</p>
+    <div class="ai-solver-step">
+      <strong>1. Direct Definition / Core Thesis:</strong> Start by defining the key term or stating your main argument in one clear sentence.
+    </div>
+    <div class="ai-solver-step">
+      <strong>2. Supporting Mechanism / Reasons:</strong> Break down the 2–3 main causes, principles, or formulas that explain how it works.
+    </div>
+    <div class="ai-solver-step" style="border-left-color: var(--primary);">
+      <strong>3. Concrete Example:</strong> Give one real-world application or worked numerical example to demonstrate mastery.
+    </div>
+    <p class="muted" style="font-size: 0.84rem;">💡 Tip: Check your internet connection for live encyclopedia lookups, or add a Gemini / OpenAI API key in <strong>⚙️ Settings</strong> for full generative essays &amp; custom tutoring.</p>
   `;
 }
 
@@ -2978,13 +3701,34 @@ async function generateAIResponse(query, mode = activeAIMode, conversationHistor
   const responseSubject = subjectContext || currentSubjectName || "General";
   const qLower = query.toLowerCase();
 
+  // Check if client explicitly configured an external provider OR server has Cloud AI configured
   const aiSettings = getAISettings();
+  if (aiSettings.provider === "local" && serverAiConfig.serverAiEnabled) {
+    try {
+      const serverData = await apiRequest("/ai/chat", {
+        method: "POST",
+        body: {
+          query,
+          mode,
+          subject: responseSubject,
+          topic: topicTitle,
+          history: conversationHistory.slice(-10)
+        }
+      });
+      if (serverData?.reply) {
+        return formatMarkdown(serverData.reply);
+      }
+    } catch (serverErr) {
+      console.warn("Server AI unavailable, using LearnHub V2.0 Solaris engine:", serverErr.message);
+    }
+  }
+
   if (aiSettings.provider !== "local") {
     if (!aiSettings.apiKey.trim()) {
       throw new Error("Add an API key in AI Settings to use the selected provider.");
     }
 
-    const systemPrompt = `You are LearnHub AI, an expert and encouraging educational tutor for ${userClass} students in ${country}. Your role is to make learning enjoyable, clear, and exam-ready.
+    const systemPrompt = `You are LearnHub AI V2.0 Solaris, an expert and encouraging educational tutor for ${userClass} students in ${country}. Your role is to make learning enjoyable, clear, and exam-ready.
 
 Guidelines:
 - Adapt your language and depth to ${userClass} level — not too simple, not overwhelming.
@@ -3091,11 +3835,17 @@ Respond helpfully and concisely. Use Markdown formatting with **bold**, bullet p
     throw new Error("The selected AI provider is not supported.");
   }
 
-  // 1. SOLVER MODE
-  const asksForCalculation = /\b(solve|solved|calculate|calculation|evaluate|compute|work out)\b/.test(qLower);
+  // 0. NATURAL CONVERSATIONAL INTENT (greetings, identity, help, thanks)
+  if (mode !== "assignment" && mode !== "waec" && mode !== "quiz" && mode !== "mnemonics") {
+    const convReply = handleV2ConversationalIntent(query, topicTitle, responseSubject, userClass);
+    if (convReply) return convReply;
+  }
+
+  // 1. SOLVER MODE (Equations, Arithmetic, Calculus, Geometry, Interest, Physics, Conversions)
+  const asksForCalculation = /\b(solve|solved|calculate|calculation|evaluate|compute|work out|differentiate|derivative|integrate|integral|convert)\b/.test(qLower);
   const isBareArithmetic = /^[\d\s()+\-*/.^%]+$/.test(query) && /[+\-*/^]/.test(query);
-  const hasEquationOrNumericExpression = /(?:[a-z]\s*[=<>]\s*[-+]?\d)|(?:\d+\s*[+\-*/^=]\s*\d+)/i.test(query);
-  const explicitScienceCalculation = mode === "solver" && /\b(hydrogen transition|photon energy|de\s*broglie wavelength|uncertainty in position)\b/.test(qLower);
+  const hasEquationOrNumericExpression = /(?:[a-z]\s*[=<>]\s*[-+]?\d)|(?:\d+\s*[+\-*/^=%]\s*\d+)|(?:\d+\s*%\s*of\s*\d+)/i.test(query);
+  const explicitScienceCalculation = (mode === "solver" || /\d/.test(qLower)) && /\b(hydrogen transition|photon energy|de\s*broglie wavelength|uncertainty in position|simple interest|compound interest|pythagoras|hypotenuse|kinetic energy|area of circle|circumference of circle|increase \d|decrease \d)\b/.test(qLower);
   if (asksForCalculation || isBareArithmetic || hasEquationOrNumericExpression || explicitScienceCalculation) {
     return solveScientificProblem(query, responseSubject);
   }
@@ -3288,14 +4038,21 @@ Respond helpfully and concisely. Use Markdown formatting with **bold**, bullet p
     `;
   }
 
-  // 5. CONCEPT TUTOR MODE (DEFAULT)
+  // 5. CONCEPT TUTOR MODE (DEFAULT — V2.0 SOLARIS)
   const isShortFollowUp = query.trim().length <= 55
     && /^(why\??|how\??|and why\??|and how\??|what about (it|that|this)\??|can you explain more\??|tell me more\??|go deeper\??|give more detail\??)$/i.test(query.trim());
   const lastStudentQuestion = isShortFollowUp
     ? [...conversationHistory].reverse().find(message => message.role === "user")?.content
     : "";
   const retrievalQuery = lastStudentQuestion ? `${lastStudentQuestion} ${query}` : query;
-  return generateOfflineTutorReply(query, topic, topicTitle, userClass, responseSubject, retrievalQuery);
+
+  // Check if live encyclopedia should answer a broad general-knowledge question when active lesson doesn't match
+  const offlineReply = generateOfflineTutorReply(query, topic, topicTitle, userClass, responseSubject, retrievalQuery);
+  if (offlineReply.includes("Guided Answer Framework")) {
+    const liveSummary = await lookupLiveEncyclopedia(retrievalQuery, userClass, responseSubject);
+    if (liveSummary) return liveSummary;
+  }
+  return offlineReply;
 }
 
 // ----------------- COMPREHENSIVE TOPIC KNOWLEDGE BASE -----------------
@@ -3544,9 +4301,15 @@ function updateAIModelStatus() {
 
   const settings = getAISettings();
   if (settings.provider === "local") {
-    modelName.textContent = "LearnHub built-in tutor (offline)";
-    capabilities.textContent = "Offline · Study plans · Hints · Progress review · Saved notes";
-    badge.classList.add("local");
+    if (serverAiConfig.serverAiEnabled) {
+      modelName.textContent = `LearnHub AI V2.0 Solaris (${serverAiConfig.providerLabel})`;
+      capabilities.textContent = "Cloud AI active · Full Q&A · Coding · Math & Quantum · Study plans";
+      badge.classList.remove("local");
+    } else {
+      modelName.textContent = "LearnHub AI V2.0 Solaris";
+      capabilities.textContent = `${settings.webLookupEnabled ? "Smart Hybrid Q&A" : "Offline Engine"} · Math & Calculus · Coding · Study plans`;
+      badge.classList.add("local");
+    }
     return;
   }
 
@@ -3576,16 +4339,17 @@ function setupAISettingsModal() {
   const autoModelBtn = document.getElementById("ai-auto-model-btn");
   const loadModelsBtn = document.getElementById("ai-load-models-btn");
   const modelOptions = document.getElementById("gemini-model-options");
+  const webLookupToggle = document.getElementById("ai-web-lookup-toggle");
 
   if (!modal) return;
   updateAIModelStatus();
 
   const modelPresets = {
     gemini: [
-      { label: "Gemini 2.0 Flash (recommended)", value: "gemini-2.0-flash" },
-      { label: "Gemini 1.5 Flash", value: "gemini-1.5-flash" },
-      { label: "Gemini 1.5 Pro", value: "gemini-1.5-pro" },
-      { label: "Gemini 2.0 Flash Thinking", value: "gemini-2.0-flash-thinking-exp-1219" }
+      { label: "Gemini 2.5 Flash (recommended)", value: "gemini-2.5-flash" },
+      { label: "Gemini 2.5 Pro", value: "gemini-2.5-pro" },
+      { label: "Gemini 2.0 Flash", value: "gemini-2.0-flash" },
+      { label: "Gemini 1.5 Flash", value: "gemini-1.5-flash" }
     ],
     "openai-compatible": [
       { label: "GPT-4o Mini (OpenAI)", value: "gpt-4o-mini" },
@@ -3641,6 +4405,7 @@ function setupAISettingsModal() {
     if (modelInput) modelInput.value = settings.model || (settings.provider === "gemini" ? "gemini-2.5-flash" : settings.provider === "openai-compatible" ? "gpt-4o-mini" : "");
     if (endpointInput) endpointInput.value = settings.endpoint;
     if (keyInput) keyInput.value = settings.apiKey;
+    if (webLookupToggle) webLookupToggle.checked = settings.webLookupEnabled;
     updateProviderFields();
     modal.classList.add("show");
   }
@@ -3821,11 +4586,12 @@ function setupAISettingsModal() {
     localStorage.setItem("learnhub-ai-provider", provider);
     localStorage.setItem("learnhub-ai-model", provider === "local" ? "" : model);
     localStorage.setItem("learnhub-ai-endpoint", endpoint || "https://api.openai.com/v1");
+    localStorage.setItem("learnhub-ai-web-lookup", webLookupToggle ? String(webLookupToggle.checked) : "true");
     if (provider !== "local" && apiKey) localStorage.setItem("learnhub-ai-api-key", apiKey);
     else localStorage.removeItem("learnhub-ai-api-key");
     localStorage.removeItem("learnhub-gemini-key");
     updateAIModelStatus();
-    showToast(provider === "local" ? "LearnHub offline engine selected." : "AI provider settings saved.", "success");
+    showToast(provider === "local" ? "LearnHub AI V2.0 Solaris active." : "AI provider settings saved.", "success");
     closeModal();
   });
 
@@ -5286,7 +6052,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (window.location && window.location.protocol === "file:") {
     const alertBox = document.getElementById("auth-alert");
-    alertBox.textContent = "Student sign-in requires the LearnHub server. Configure MySQL and .env, run npm.cmd start in the project folder, then open http://localhost:3000 instead of this file.";
+    alertBox.textContent = "Student sign-in requires the LearnHub server. Configure MySQL and .env, run npm.cmd start in the project folder, then open http://localhost:3002 instead of this file.";
     alertBox.className = "auth-alert show error";
     document.querySelectorAll("#signup-form button[type='submit'], #login-form button[type='submit'], .demo-pill")
       .forEach(button => { button.disabled = true; });

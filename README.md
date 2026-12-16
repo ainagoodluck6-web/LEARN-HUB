@@ -30,7 +30,7 @@ Copy-Item .env.example .env
 
 Edit `.env` with the MySQL connection details and set:
 
-- `PUBLIC_ORIGIN` to the exact origin used to open LearnHub, such as `http://localhost:3000`.
+- `PUBLIC_ORIGIN` to the exact origin used to open LearnHub, such as `http://localhost:3002`.
 - `ADMIN_EMAIL` to the administrator's sign-in email.
 - `ADMIN_PASSWORD` to a unique password of at least 14 characters.
 
@@ -43,7 +43,7 @@ npm.cmd install
 npm.cmd start
 ```
 
-Open `http://localhost:3000` for students and `http://localhost:3000/admin` for the administrator console. Do not open the HTML files directly from disk; authentication and data storage require the Node.js server.
+Open `http://localhost:3002` for students and `http://localhost:3002/admin` for the administrator console. Do not open the HTML files directly from disk; authentication and data storage require the Node.js server.
 
 The admin console includes platform metrics, student profile and account-status management, a contact-message inbox, curriculum overrides, learning analytics, and registration/announcement settings. Messages submitted through `/contact` are stored in MySQL and visible to signed-in administrators under **Contact messages**; admins can reply using their email app or delete messages. LearnHub does not send an automatic email reply.
 
@@ -67,7 +67,7 @@ A user-local MySQL runtime and `.env` have been configured on this computer. Fro
 .\start-local.cmd
 ```
 
-This starts the local database and LearnHub API, then opens the app. If another server already uses port 3000, LearnHub starts on port 3001 instead. Register a student account on the sign-up screen before signing in. The generated administrator credentials are stored locally in `.env`; keep that file private. The local database listens only on this computer.
+This starts the local database and LearnHub API on port 3002, then opens the app. Port 3002 must be available for LearnHub. Register a student account on the sign-up screen before signing in. The generated administrator credentials are stored locally in `.env`; keep that file private. The local database listens only on this computer.
 
 ## Tests
 

@@ -32,30 +32,21 @@ set /a ATTEMPT+=1
 goto wait_for_mysql
 
 :mysql_ready
-curl.exe -fsS --max-time 2 http://127.0.0.1:3000/api/health >nul 2>nul
+curl.exe -fsS --max-time 2 http://127.0.0.1:3002/api/health >nul 2>nul
 if not errorlevel 1 (
-  set "APP_PORT=3000"
+  set "APP_PORT=3002"
   goto api_ready
 )
 
-set "APP_PORT=3000"
-powershell.exe -NoProfile -Command "$client = New-Object System.Net.Sockets.TcpClient; try { $client.Connect('127.0.0.1', 3000); exit 0 } catch { exit 1 } finally { $client.Dispose() }" >nul 2>nul
+set "APP_PORT=3002"
+powershell.exe -NoProfile -Command "$client = New-Object System.Net.Sockets.TcpClient; try { $client.Connect('127.0.0.1', 3002); exit 0 } catch { exit 1 } finally { $client.Dispose() }" >nul 2>nul
 if not errorlevel 1 (
-  set "APP_PORT=3001"
-  curl.exe -fsS --max-time 2 http://127.0.0.1:3001/api/health >nul 2>nul
-  if errorlevel 1 (
-    powershell.exe -NoProfile -Command "$client = New-Object System.Net.Sockets.TcpClient; try { $client.Connect('127.0.0.1', 3001); exit 0 } catch { exit 1 } finally { $client.Dispose() }" >nul 2>nul
-    if not errorlevel 1 (
-      echo LearnHub cannot use port 3000, and port 3001 is also occupied.
-      echo Stop the other server or free port 3001, then run this script again.
-      pause
-      exit /b 1
-    )
-    start "LearnHub API" /min /d "%PROJECT_ROOT%" cmd.exe /c "set PORT=3001&&set PUBLIC_ORIGIN=http://localhost:3001&&node.exe server.js"
-  )
-) else (
-  start "LearnHub API" /min /d "%PROJECT_ROOT%" node.exe server.js
+  echo LearnHub cannot use port 3002 because another service is listening there.
+  echo Stop that service, then run this script again.
+  pause
+  exit /b 1
 )
+start "LearnHub API" /min /d "%PROJECT_ROOT%" cmd.exe /c "set PORT=3002&&set PUBLIC_ORIGIN=http://localhost:3002&&node.exe server.js"
 
 set /a ATTEMPT=0
 :wait_for_api

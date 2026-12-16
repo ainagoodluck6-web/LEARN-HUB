@@ -4,10 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#334155">
+  <script>
+    (() => {
+      const host = location.hostname;
+      if ((host === "localhost" || host === "127.0.0.1") && location.port !== "3002") {
+        const routes = { "/index.html": "/admin", "/admin/index.html": "/admin", "/contact.html": "/contact", "/videos.html": "/videos", "/asset/index.html": "/", "/asset/contact.html": "/contact", "/asset/videos.html": "/videos" };
+        const path = routes[location.pathname] || location.pathname;
+        location.replace(`${location.protocol}//${host}:3002${path}${location.search}${location.hash}`);
+      }
+    })();
+  </script>
   <title>LearnHub Admin</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
-  <link rel="stylesheet" href="/admin/admin.css?v=4.0.3">
-  <script src="/admin/admin.js?v=4.0.3" defer></script>
+  <link rel="stylesheet" href="/admin/admin.css?v=4.5.0">
+  <script src="/admin/admin.js?v=4.5.0" defer></script>
 </head>
 <body>
   <main id="login-screen" class="login-layout">
@@ -60,6 +70,7 @@
           <button class="button button-secondary" type="button" data-refresh>↻ Refresh</button>
         </div>
         <div id="overview-metrics" class="metric-grid"></div>
+        <div id="overview-growth-chart" class="panel growth-panel"></div>
         <div class="panel">
           <div class="panel-heading"><div><h3>Recently joined</h3><p class="muted">The latest student accounts</p></div><button class="text-button" type="button" data-open-view="students">View students →</button></div>
           <div id="recent-students" class="table-wrap"></div>
@@ -100,8 +111,12 @@
       </section>
 
       <section id="view-analytics" class="view-section" hidden>
-        <div class="section-heading"><div><h2>Learning analytics</h2><p class="muted">Aggregated student participation and quiz results.</p></div></div>
+        <div class="section-heading">
+          <div><h2>Learning analytics</h2><p class="muted">Compare student registrations with lessons, quizzes, and assignment activity.</p></div>
+          <button class="button button-secondary" type="button" data-refresh>↻ Refresh</button>
+        </div>
         <div id="analytics-summary" class="metric-grid compact-grid"></div>
+        <div id="analytics-growth-chart" class="panel growth-panel"></div>
         <div class="chart-grid">
           <div class="panel"><h3>Students by country</h3><div id="country-chart" class="bar-chart"></div></div>
           <div class="panel"><h3>Students by class</h3><div id="class-chart" class="bar-chart"></div></div>

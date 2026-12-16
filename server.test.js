@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { app, validateContactMessage, validateCurriculum, validateProfile, validateStudentState } = require("./server");
+const { app, validateContactMessage, validateCurriculum, validateProfile, validateStudentState, buildLearningMarketModel } = require("./server");
 
 test("serves video and contact pages with their shared stylesheet", async t => {
   const server = app.listen(0, "127.0.0.1");
@@ -124,4 +124,52 @@ test("requires curriculum overrides to have titled topics", () => {
     }),
     error => error.status === 400 && /needs a title/.test(error.message)
   );
+});
+
+test("builds stock-style learning growth index and cohort tickers", () => {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+
+  const market = buildLearningMarketModel({
+    days: 7,
+    dailyRows: [
+      { day: yesterday.toISOString().slice(0, 10), lessons: 6, quizzes: 3, assignments: 2, signups: 2, avgScore: 82 },
+      { day: today.toISOString().slice(0, 10), lessons: 10, quizzes: 5, assignments: 3, signups: 4, avgScore: 88 }
+    ],
+    priorStats: { lessons: 10, quizzes: 5, assignments: 2, signups: 4 },
+    cohorts: [{ label: "SSS 2", students: 12, lessons: 48, quizAvg: 84 }],
+    activeLearners7d: 10,
+    totalStudents: 12,
+    averageQuizScore: 85
+  });
+
+  assert.equal(market.ticker, "LRNH");
+  assert.equal(market.series.length, 7);
+  assert.ok(market.currentIndex > market.openIndex);
+  assert.ok(market.periodChangePct > 0);
+  assert.equal(market.rating, "STRONG BUY");
+  assert.equal(market.totalVolume, 35);
+  assert.equal(market.tickers[0].symbol, "SSS2-IDX");
+  assert.equal(market.tickers[0].signal, "Outperform");
+});
+
+test("protects admin growth and server AI endpoints from unauthenticated access", async t => {
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise(resolve => server.once("listening", resolve));
+  t.after(() => new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  }));
+
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const growthRes = await fetch(`${baseUrl}/api/admin/growth?range=30d`);
+  assert.equal(growthRes.status, 401);
+
+  const aiRes = await fetch(`${baseUrl}/api/ai/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query: "What is photosynthesis?" })
+  });
+  assert.equal(aiRes.status, 401);
 });

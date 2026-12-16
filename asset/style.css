@@ -905,6 +905,165 @@ label {
   box-shadow: var(--shadow-md);
 }
 
+/* ================= Upcoming Events ================= */
+.events-panel {
+  position: relative;
+  overflow: hidden;
+  margin: 1.25rem 0;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  animation: eventsPanelEnter 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.events-panel::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #fb923c, #ec4899, #8b5cf6, #06b6d4, #fb923c);
+  background-size: 250% 100%;
+  content: "";
+  animation: eventsColorWave 7s linear infinite;
+}
+
+.events-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.events-kicker {
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.events-panel-heading h2 {
+  margin: 0.3rem 0;
+  color: var(--text-main);
+  font-size: 1.25rem;
+}
+
+.events-panel-heading p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.events-calendar-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--bg-soft);
+  font-size: 1.35rem;
+  animation: eventsCalendarFloat 3s ease-in-out infinite;
+}
+
+.events-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.event-item {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-soft);
+  animation: eventCardEnter 550ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.event-item:nth-child(2) { animation-delay: 70ms; }
+.event-item:nth-child(3) { animation-delay: 140ms; }
+.event-item:nth-child(4) { animation-delay: 210ms; }
+.event-item:nth-child(5) { animation-delay: 280ms; }
+.event-item:nth-child(6) { animation-delay: 350ms; }
+
+.event-item:hover {
+  transform: translateY(-3px) scale(1.01);
+  border-color: var(--primary);
+  box-shadow: 0 8px 22px rgba(99, 102, 241, 0.14);
+}
+
+.event-item:hover .event-item-icon {
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.event-item-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: var(--card);
+  font-size: 1.1rem;
+  transition: transform 180ms ease;
+}
+
+.event-item h3 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 0.92rem;
+}
+
+.event-item p {
+  margin: 0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.event-status {
+  grid-column: 2;
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@keyframes eventsPanelEnter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes eventCardEnter {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes eventsColorWave {
+  to { background-position: 250% 0; }
+}
+
+@keyframes eventsCalendarFloat {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-panel,
+  .events-panel::before,
+  .event-item,
+  .events-calendar-icon {
+    animation: none;
+  }
+
+  .event-item,
+  .event-item-icon {
+    transition: none;
+  }
+}
+
 .subject-card-header {
   display: flex;
   justify-content: space-between;
@@ -2912,7 +3071,7 @@ button {
 .ai-model-modal-body h4{margin:.75rem 0 .35rem;color:var(--primary)}
 .ai-model-modal-body ul{margin:0 0 .75rem 1.25rem;padding:0;line-height:1.7}
 .ai-model-modal-body code{background:var(--bg-soft);padding:2px 6px;border-radius:4px;font-family:monospace;font-size:.85rem}
-.ai-model-modal-body .feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin:1rem 0}
+.ai-model-modal-body .feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.75rem;margin:1rem 0}
 .ai-model-modal-body .feature-card{padding:1rem;background:var(--bg-soft);border-radius:.75rem;border-left:3px solid var(--primary)}
 .ai-model-modal-body .feature-card h5{margin:0 0 .35rem;font-size:.85rem}
 .ai-model-modal-body .feature-card p{margin:0;font-size:.78rem;color:var(--muted)}
@@ -2955,8 +3114,9 @@ button {
 .calc-probability-controls{grid-template-columns:repeat(2,minmax(130px,1fr))}
 .calc-fraction-grid{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
 @media (max-width: 600px){.calculator-modal-dialog{padding:.75rem}.calculator-keys{gap:.25rem}.calc-key{padding:.55rem .15rem;font-size:.76rem}.calc-graph-controls,.calc-base-controls,.calc-probability-controls{grid-template-columns:1fr 1fr}.calc-graph-controls .calc-tool-field:first-child,.calc-base-controls .calc-tool-field:first-child{grid-column:1/-1}.calc-tool-actions{align-items:stretch;flex-direction:column}.calc-tool-actions button{width:100%}}
+@media (max-width: 440px){.calculator-keys{gap:.2rem}.calc-key{padding:.45rem .1rem;font-size:.7rem;min-height:38px}}
 .learn-hub-showcase{margin:1.5rem 0}
-.showcase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.showcase-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:1rem}
 .showcase-card{padding:1.5rem;background:var(--card);border-radius:1rem;border:1px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,.05)}
 .showcase-icon{font-size:2rem;margin-bottom:.75rem}
 .showcase-card h3{margin:0 0 .75rem;color:var(--primary);font-size:1.1rem}
@@ -2969,8 +3129,10 @@ button {
 /* LearnHub V4 Neutral study sprint */
 .ai-tutor-container{--primary:#c65d12;--primary-hover:#9a4510;--primary-light:#ffead8;--primary-gradient:linear-gradient(135deg,#b94f0d 0%,#e27a24 100%);--border-focus:#d66b18}
 [data-theme="dark"] .ai-tutor-container{--primary:#ffad70;--primary-hover:#ffd0ad;--primary-light:rgba(249,115,22,.2);--primary-gradient:linear-gradient(135deg,#a4470d 0%,#c65d12 100%);--border-focus:#fb923c}
-.ai-tutor-container .ai-version-badge{background:#ffead8;color:#9a4510}
-[data-theme="dark"] .ai-tutor-container .ai-version-badge{background:rgba(249,115,22,.2);color:#ffd0ad}
+.ai-tutor-container .ai-version-badge{background:linear-gradient(135deg,#ffedd5 0%,#fde68a 100%);color:#9a3412;border:1px solid rgba(217,119,6,0.28)}
+[data-theme="dark"] .ai-tutor-container .ai-version-badge{background:rgba(249,115,22,.22);color:#fdba74;border:1px solid rgba(251,146,60,0.35)}
+.ai-bubble pre{background:#0f172a;color:#e2e8f0;padding:.85rem 1rem;border-radius:8px;overflow-x:auto;font-size:.84rem;line-height:1.5;margin:.6rem 0}
+.ai-bubble code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em}
 .ai-chat-label{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:.8rem 0 .4rem;color:var(--text-main);font-size:.82rem}
 .ai-chat-label span{color:var(--text-muted);font-size:.75rem}
 .ai-guided-steps{padding-left:1.35rem;line-height:1.65}
@@ -3017,3 +3179,126 @@ button {
 .feature-list li{margin:.35rem 0}
 .achievement-list{margin:0;padding:0 0 0 1.25rem;line-height:2}
 .achieve-number{font-weight:700;color:var(--primary);font-size:1.1rem;margin-right:.5rem}
+
+/* ================= Cohesive Subtle Motion System ================= */
+@keyframes lhFadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes lhPopIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes lhSoftBob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+.auth-wrapper,
+.hero-banner,
+.focus-panel,
+.workspace-header {
+  animation: lhFadeSlideUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-panel {
+  animation: lhFadeSlideUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.showcase-card {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  animation: lhPopIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.showcase-card:nth-child(2) { animation-delay: 70ms; }
+.showcase-card:nth-child(3) { animation-delay: 140ms; }
+.showcase-card:nth-child(4) { animation-delay: 210ms; }
+.showcase-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary);
+}
+
+.subject-card {
+  animation: lhPopIn 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.subject-card:nth-child(1) { animation-delay: 20ms; }
+.subject-card:nth-child(2) { animation-delay: 55ms; }
+.subject-card:nth-child(3) { animation-delay: 90ms; }
+.subject-card:nth-child(4) { animation-delay: 125ms; }
+.subject-card:nth-child(5) { animation-delay: 160ms; }
+.subject-card:nth-child(6) { animation-delay: 195ms; }
+
+.subject-icon-box {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.subject-card:hover .subject-icon-box {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.metric-card {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+.metric-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-sm);
+}
+
+.logo-badge {
+  display: inline-flex;
+  transition: transform 240ms ease;
+}
+.brand-container:hover .logo-badge {
+  transform: scale(1.1) rotate(-6deg);
+}
+
+.stat-chip.streak > span:first-child {
+  display: inline-block;
+  animation: lhSoftBob 2.6s ease-in-out infinite;
+}
+
+.nav-tab-btn > span {
+  transition: transform 180ms ease;
+}
+.nav-tab-btn:hover > span {
+  transform: scale(1.14);
+}
+
+.ai-message {
+  animation: lhPopIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+button:active:not(:disabled),
+.demo-pill:active,
+.filter-pill:active,
+.ai-prompt-chip:active,
+.ai-mode-pill:active,
+.calc-key:active {
+  transform: scale(0.97);
+}
+
+.pioneer-card {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+.pioneer-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-wrapper,
+  .hero-banner,
+  .focus-panel,
+  .workspace-header,
+  .tab-panel,
+  .showcase-card,
+  .subject-card,
+  .ai-message,
+  .stat-chip.streak > span:first-child {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

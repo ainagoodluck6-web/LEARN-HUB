@@ -1,7 +1,14 @@
 const loginScreen = document.getElementById("login-screen");
 const adminApp = document.getElementById("admin-app");
 const pageError = document.getElementById("page-error");
-const state = { students: [], messages: [], overrides: [], activeView: "overview" };
+const state = {
+  students: [],
+  messages: [],
+  overrides: [],
+  activeView: "overview",
+  growth: null,
+  growthRange: "30d"
+};
 let toastTimer;
 const contactSubjectLabels = {
   account: "Account & Login Issues",
@@ -17,12 +24,27 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character =>
 })[character]);
 
 async function api(url, options = {}) {
-  const response = await fetch(url, {
+  let timeoutId;
+  const requestOptions = { ...options };
+  if (!requestOptions.signal && !requestOptions.method) {
+    const controller = new AbortController();
+    requestOptions.signal = controller.signal;
+    timeoutId = setTimeout(() => controller.abort(), 12000);
+  }
+  let response;
+  try {
+    response = await fetch(url, {
     credentials: "same-origin",
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
+    ...requestOptions,
     body: options.body === undefined ? undefined : JSON.stringify(options.body)
-  });
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("The server took too long to return chart data. Check that LearnHub and MySQL are running, then retry.");
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
   let data;
   try {
     data = await response.json();
@@ -87,6 +109,73 @@ function renderContactMessages(messages) {
     </article>`).join("");
 }
 
+function renderGrowthChart(containerId, growth) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const series = growth?.series || [];
+  if (!series.length) {
+    const message = growth
+      ? "No learning activity recorded yet."
+      : "Learning activity data was not included in the server response. Restart LearnHub and refresh.";
+    container.innerHTML = `<div class="growth-heading"><div><h3>Learning activity</h3><p class="muted">Daily learning events</p></div></div><div class="growth-empty"><span class="growth-empty-icon" aria-hidden="true">↗</span><span>${message}</span></div>`;
+    return;
+  }
+  const width = 1000, height = 380, left = 58, right = 58, top = 26;
+  const priceHeight = 215, volumeTop = 282, volumeHeight = 54, bottom = 30;
+  const plotW = width - left - right;
+  const prices = series.flatMap(point => [Number(point.high) || 0, Number(point.low) || 0]);
+  const max = Math.max(1, ...prices);
+  const y = value => top + priceHeight - (value / max) * priceHeight;
+  const step = plotW / Math.max(1, series.length);
+  const candleW = Math.min(13, Math.max(3, step * .56));
+  const candles = series.map((point, i) => {
+    const open = Number(point.open) || 0;
+    const close = Number(point.close) || 0;
+    const high = Math.max(open, close, Number(point.high) || 0);
+    const low = Math.min(open, close, Number(point.low) || 0);
+    const up = close >= open;
+    const x = left + step * (i + .5);
+    const bodyY = Math.min(y(open), y(close));
+    const bodyH = Math.max(2, Math.abs(y(open) - y(close)));
+    const volume = Number(point.volume) || 0;
+    const volumeMax = Math.max(1, ...series.map(day => Number(day.volume) || 0));
+    const volumeBarHeight = Math.max(volume ? 2 : 1, volume / volumeMax * volumeHeight);
+    return `<g class="growth-candle ${up ? 'up' : 'down'}"><title>${escapeHtml(point.label)} | Open ${open} · High ${high} · Low ${low} · Close ${close} | ${volume} learning events</title><line x1="${x}" y1="${y(high)}" x2="${x}" y2="${y(low)}"/><rect x="${x - candleW / 2}" y="${bodyY}" width="${candleW}" height="${bodyH}" rx="1"/><rect class="growth-volume-bar ${up ? 'up' : 'down'}" x="${x - candleW / 2}" y="${volumeTop + volumeHeight - volumeBarHeight}" width="${candleW}" height="${volumeBarHeight}" rx="1"/></g>`;
+  }).join('');
+  const grid = [0, .25, .5, .75, 1].map(r => {
+    const yy = top + r * priceHeight, val = Math.round(max * (1 - r));
+    return `<line class="growth-gridline" x1="${left}" y1="${yy}" x2="${width-right}" y2="${yy}"/><text class="growth-axis-label" x="${width-right+8}" y="${yy+4}">${val}</text>`;
+  }).join('');
+  const volumeGrid = `<line class="growth-gridline growth-separator" x1="${left}" y1="${volumeTop - 12}" x2="${width-right}" y2="${volumeTop - 12}"/><text class="growth-axis-label" x="${left}" y="${volumeTop - 18}">DAILY EVENT VOLUME</text><text class="growth-axis-label" x="${left}" y="${top - 9}">EVENTS PER 6-HOUR WINDOW</text>`;
+  const labelIndices = [...new Set([0, Math.floor((series.length-1)/4), Math.floor((series.length-1)/2), Math.floor((series.length-1)*3/4), series.length-1])];
+  const labels = labelIndices.map(i => `<text class="growth-axis-label" text-anchor="middle" x="${left+step*(i+.5)}" y="${height-7}">${escapeHtml(series[i].label)}</text>`).join('');
+  const totalVolume = series.reduce((sum, point) => sum + (Number(point.volume) || 0), 0);
+  container.innerHTML = `<div class="growth-heading"><div><h3>Learning activity</h3><p class="muted">${growth.rangeDays || series.length} days · ${totalVolume.toLocaleString()} learning events</p></div><div class="growth-range" aria-label="Chart range"><button type="button" data-growth-range="7d" class="${state.growthRange==='7d'?'active':''}">7D</button><button type="button" data-growth-range="30d" class="${state.growthRange==='30d'?'active':''}">1M</button><button type="button" data-growth-range="90d" class="${state.growthRange==='90d'?'active':''}">3M</button></div></div><div class="growth-chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily learning activity OHLC candlestick chart">${grid}${volumeGrid}${candles}${labels}</svg></div><div class="growth-legend"><span><i class="up"></i> More activity in final 6-hour block</span><span><i class="down"></i> Less activity in final 6-hour block</span></div>`;
+  container.querySelectorAll('[data-growth-range]').forEach(button => button.addEventListener('click', async () => {
+    state.growthRange = button.dataset.growthRange;
+    loadGrowthChart(containerId);
+  }));
+}
+
+async function loadGrowthChart(containerId) {
+  renderGrowthChart(containerId, null);
+  try {
+    const { growth } = await api(`/api/admin/growth?range=${encodeURIComponent(state.growthRange)}`);
+    state.growth = growth;
+    renderGrowthChart(containerId, growth);
+  } catch (error) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = `<div class="growth-heading"><div><h3>Learning activity</h3><p class="muted">Daily events across the selected period</p></div></div><div class="growth-empty growth-error"><span>${escapeHtml(error.message)}</span><button class="button button-secondary" type="button" data-growth-retry>Retry</button></div>`;
+    container.querySelector('[data-growth-retry]').addEventListener('click', () => loadGrowthChart(containerId));
+  }
+}
+
+function renderActiveGrowth() {
+  if (!state.growth) return;
+  if (state.activeView === 'overview') renderGrowthChart('overview-growth-chart', state.growth);
+  if (state.activeView === 'analytics') renderGrowthChart('analytics-growth-chart', state.growth);
+}
 async function loadOverview() {
   const data = await api("/api/admin/overview");
   const metrics = data.metrics;
@@ -96,6 +185,9 @@ async function loadOverview() {
     metricCard("Lessons completed", metrics.completedLessons, "Across all student accounts"),
     metricCard("Quiz average", `${metrics.averageQuizScore}%`, `${metrics.quizzesTaken} quiz attempts`)
   ].join("");
+  state.growth = data.growth || null;
+  if (state.growth) renderGrowthChart("overview-growth-chart", state.growth);
+  else loadGrowthChart("overview-growth-chart");
   state.students = data.recentStudents || [];
   document.getElementById("recent-students").innerHTML = studentRows(state.students, true);
 }
@@ -147,6 +239,9 @@ function renderBars(elementId, entries, labelKey) {
 
 async function loadAnalytics() {
   const data = await api("/api/admin/analytics");
+  state.growth = data.growth || null;
+  if (state.growth) renderGrowthChart("analytics-growth-chart", state.growth);
+  else loadGrowthChart("analytics-growth-chart");
   document.getElementById("analytics-summary").innerHTML = [
     metricCard("Average quiz score", `${data.quiz.averageScore}%`, `${data.quiz.attempts} attempts recorded`),
     metricCard("Countries represented", data.countries.length, "Across registered students")

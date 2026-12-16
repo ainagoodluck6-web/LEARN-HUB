@@ -10,7 +10,7 @@ const helmet = require("helmet");
 const mysql = require("mysql2/promise");
 
 const app = express();
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || 3002);
 const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 const cookieName = "learnhub_session";
 const sessionLifetimeSeconds = 60 * 60 * 24 * 14;
@@ -314,6 +314,138 @@ const contactRateLimit = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many contact messages. Please try again later." }
 });
+const aiRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many AI requests. Please wait a few minutes and try again." }
+});
+
+function getServerAIConfig() {
+  const providerEnv = (process.env.AI_PROVIDER || "").trim().toLowerCase();
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const openAiKey = (process.env.OPENAI_API_KEY || "").trim();
+  const genericKey = (process.env.AI_API_KEY || "").trim();
+
+  if (providerEnv === "openai-compatible" || (!geminiKey && (openAiKey || genericKey))) {
+    const apiKey = openAiKey || genericKey;
+    if (!apiKey) return { enabled: false, provider: "none", providerLabel: "Offline Engine" };
+    return {
+      enabled: true,
+      provider: "openai-compatible",
+      providerLabel: "LearnHub Cloud AI",
+      apiKey,
+      model: (process.env.AI_MODEL || "gpt-4o-mini").trim(),
+      baseUrl: (process.env.AI_BASE_URL || "https://api.openai.com/v1").trim().replace(/\/+$/, "")
+    };
+  }
+
+  const key = geminiKey || genericKey;
+  if (!key) return { enabled: false, provider: "none", providerLabel: "Offline Engine" };
+  return {
+    enabled: true,
+    provider: "gemini",
+    providerLabel: "LearnHub Cloud AI (Gemini)",
+    apiKey: key,
+    model: (process.env.AI_MODEL || "gemini-2.5-flash").trim()
+  };
+}
+
+function buildLearningAnalytics({
+  days = 30,
+  dailyRows = [],
+  activityRows = [],
+  cohorts = [],
+  activeLearners7d = 0,
+  totalStudents = 0,
+  averageQuizScore = 0
+} = {}) {
+  const windowDays = [7, 30, 90].includes(Number(days)) ? Number(days) : 30;
+  const byDay = new Map();
+  dailyRows.forEach(row => {
+    const key = typeof row.day === "string"
+      ? row.day.slice(0, 10)
+      : new Date(row.day).toISOString().slice(0, 10);
+    byDay.set(key, {
+      lessons: Number(row.lessons || 0),
+      quizzes: Number(row.quizzes || 0),
+      assignments: Number(row.assignments || 0),
+      signups: Number(row.signups || 0),
+      avgScore: row.avgScore !== null && row.avgScore !== undefined ? Number(row.avgScore) : null
+    });
+  });
+
+  const activityBuckets = new Map();
+  activityRows.forEach(row => {
+    const key = typeof row.day === "string"
+      ? row.day.slice(0, 10)
+      : new Date(row.day).toISOString().slice(0, 10);
+    const buckets = activityBuckets.get(key) || [0, 0, 0, 0];
+    const bucket = Math.max(0, Math.min(3, Number(row.bucket) || 0));
+    buckets[bucket] += Number(row.events || 0);
+    activityBuckets.set(key, buckets);
+  });
+
+  const series = [];
+  const now = new Date();
+  now.setUTCHours(0, 0, 0, 0);
+
+  for (let offset = windowDays - 1; offset >= 0; offset -= 1) {
+    const d = new Date(now);
+    d.setUTCDate(d.getUTCDate() - offset);
+    const iso = d.toISOString().slice(0, 10);
+    const counts = byDay.get(iso) || { lessons: 0, quizzes: 0, assignments: 0, signups: 0, avgScore: null };
+    const buckets = activityBuckets.get(iso) || [0, 0, 0, 0];
+    series.push({
+      date: iso,
+      label: d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+      lessons: counts.lessons,
+      quizzes: counts.quizzes,
+      assignments: counts.assignments,
+      signups: counts.signups,
+      activities: counts.lessons + counts.quizzes + counts.assignments,
+      open: buckets[0],
+      high: Math.max(...buckets),
+      low: Math.min(...buckets),
+      close: buckets[3],
+      volume: counts.lessons + counts.quizzes + counts.assignments,
+      averageQuizScore: counts.avgScore
+    });
+  }
+
+  const totals = series.reduce((sum, point) => ({
+    lessons: sum.lessons + point.lessons,
+    quizzes: sum.quizzes + point.quizzes,
+    assignments: sum.assignments + point.assignments,
+    signups: sum.signups + point.signups
+  }), { lessons: 0, quizzes: 0, assignments: 0, signups: 0 });
+
+  const cohortSummaries = cohorts.map(item => {
+    const lessons = Number(item.lessons || 0);
+    const students = Number(item.students || 0);
+    return {
+      name: item.label || "General",
+      students,
+      lessons,
+      lessonsPerStudent: students > 0 ? Number((lessons / students).toFixed(1)) : 0,
+      averageQuizScore: Number(item.quizAvg || 0)
+    };
+  });
+
+  return {
+    rangeDays: windowDays,
+    totals: {
+      ...totals,
+      activities: totals.lessons + totals.quizzes + totals.assignments
+    },
+    activeLearners7d: Number(activeLearners7d || 0),
+    activeLearnerRate: totalStudents > 0 ? Number(((activeLearners7d / totalStudents) * 100).toFixed(1)) : 0,
+    averageQuizScore: Number(averageQuizScore || 0),
+    series,
+    cohorts: cohortSummaries
+  };
+}
 
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
@@ -520,6 +652,183 @@ app.get("/api/curriculum", requireAuth, asyncRoute(async (req, res) => {
   res.json({ overrides });
 }));
 
+async function fetchLearningAnalyticsData(days = 30) {
+  const windowDays = [7, 30, 90].includes(Number(days)) ? Number(days) : 30;
+  const [[dailyRows], [activityRows], [cohortRows], [activeRow], [studentCountRow], [quizAvgRow]] = await Promise.all([
+    pool.execute(
+      `SELECT day,
+              SUM(lessons) AS lessons,
+              SUM(quizzes) AS quizzes,
+              SUM(assignments) AS assignments,
+              SUM(signups) AS signups,
+              ROUND(AVG(avgScore)) AS avgScore
+       FROM (
+         SELECT DATE(completed_at) AS day, COUNT(*) AS lessons, 0 AS quizzes, 0 AS assignments, 0 AS signups, NULL AS avgScore
+           FROM student_progress WHERE completed_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY) GROUP BY DATE(completed_at)
+         UNION ALL
+         SELECT DATE(taken_at) AS day, 0, COUNT(*), 0, 0, AVG(percentage)
+           FROM quiz_scores WHERE taken_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY) GROUP BY DATE(taken_at)
+         UNION ALL
+         SELECT DATE(submitted_at) AS day, 0, 0, COUNT(*), 0, NULL
+           FROM assignments WHERE submitted_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY) GROUP BY DATE(submitted_at)
+         UNION ALL
+         SELECT DATE(created_at) AS day, 0, 0, 0, COUNT(*), NULL
+           FROM users WHERE role = 'student' AND created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY) GROUP BY DATE(created_at)
+       ) combined
+       GROUP BY day
+       ORDER BY day`,
+      [windowDays, windowDays, windowDays, windowDays]
+    ),
+    pool.execute(
+      `SELECT day, bucket, SUM(events) AS events
+       FROM (
+         SELECT DATE(completed_at) AS day, FLOOR(HOUR(completed_at) / 6) AS bucket, COUNT(*) AS events
+           FROM student_progress WHERE completed_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)
+           GROUP BY DATE(completed_at), FLOOR(HOUR(completed_at) / 6)
+         UNION ALL
+         SELECT DATE(taken_at), FLOOR(HOUR(taken_at) / 6), COUNT(*)
+           FROM quiz_scores WHERE taken_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)
+           GROUP BY DATE(taken_at), FLOOR(HOUR(taken_at) / 6)
+         UNION ALL
+         SELECT DATE(submitted_at), FLOOR(HOUR(submitted_at) / 6), COUNT(*)
+           FROM assignments WHERE submitted_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL ? DAY)
+           GROUP BY DATE(submitted_at), FLOOR(HOUR(submitted_at) / 6)
+       ) hourly_events
+       GROUP BY day, bucket
+       ORDER BY day, bucket`,
+      [windowDays, windowDays, windowDays]
+    ),
+    pool.query(
+      `SELECT u.class_name AS label,
+              COUNT(DISTINCT u.id) AS students,
+              COUNT(DISTINCT CONCAT(u.id, ':', sp.topic_key)) AS lessons,
+              COALESCE(ROUND(AVG(qs.percentage)), 0) AS quizAvg
+       FROM users u
+       LEFT JOIN student_progress sp ON sp.user_id = u.id
+       LEFT JOIN quiz_scores qs ON qs.user_id = u.id
+       WHERE u.role = 'student'
+       GROUP BY u.class_name
+       ORDER BY lessons DESC, students DESC
+       LIMIT 8`
+    ),
+    pool.query(
+      `SELECT COUNT(DISTINCT user_id) AS activeLearners
+       FROM (
+         SELECT user_id FROM student_progress WHERE completed_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY)
+         UNION
+         SELECT user_id FROM quiz_scores WHERE taken_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY)
+         UNION
+         SELECT user_id FROM assignments WHERE submitted_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY)
+       ) recent_learners`
+    ),
+    pool.query("SELECT COUNT(*) AS totalStudents FROM users WHERE role = 'student'"),
+    pool.query("SELECT COALESCE(ROUND(AVG(percentage)), 0) AS avgScore FROM quiz_scores")
+  ]);
+
+  return buildLearningAnalytics({
+    days: windowDays,
+    dailyRows,
+    activityRows,
+    cohorts: cohortRows,
+    activeLearners7d: activeRow[0]?.activeLearners || 0,
+    totalStudents: studentCountRow[0]?.totalStudents || 0,
+    averageQuizScore: quizAvgRow[0]?.avgScore || 0
+  });
+}
+
+app.get("/api/ai/status", requireAuth, (req, res) => {
+  const cfg = getServerAIConfig();
+  res.json({
+    serverAiEnabled: cfg.enabled,
+    providerLabel: cfg.providerLabel
+  });
+});
+
+app.post("/api/ai/chat", requireAuth, aiRateLimit, asyncRoute(async (req, res) => {
+  const cfg = getServerAIConfig();
+  if (!cfg.enabled) {
+    throw new ApiError(503, "Cloud AI is not configured on the server.");
+  }
+
+  const query = requireString(req.body?.query, "Question", 4000);
+  const subject = typeof req.body?.subject === "string" ? req.body.subject.trim().slice(0, 120) : "General";
+  const topic = typeof req.body?.topic === "string" ? req.body.topic.trim().slice(0, 200) : "General Curriculum";
+  const mode = typeof req.body?.mode === "string" ? req.body.mode.trim().slice(0, 40) : "tutor";
+  const userClass = req.user.class_name || "Secondary";
+  const country = req.user.country || "Nigeria";
+  const history = Array.isArray(req.body?.history)
+    ? req.body.history.slice(-10).filter(m => m && typeof m.content === "string" && (m.role === "user" || m.role === "assistant"))
+    : [];
+
+  const systemPrompt = `You are LearnHub AI V2.0 Solaris, an intelligent, encouraging, and accurate educational AI assistant for ${userClass} students in ${country}.
+Answer ANY question the student asks clearly, accurately, and thoroughly—just like top modern AI tutors—while tailoring examples to ${userClass} level and ${country} curriculum standards where appropriate.
+Current Subject Context: ${subject}
+Current Lesson Topic: ${topic}
+Active Tutor Mode: ${mode}
+Formatting rules:
+- Use clean Markdown with **bold** highlights, bullet points, and numbered steps.
+- For mathematics or science problems, show clear step-by-step working and units.
+- For coding/web development questions, provide clean, runnable code blocks.
+- For general knowledge or humanities, give a direct answer first, then helpful context and a brief follow-up prompt.`;
+
+  if (cfg.provider === "gemini") {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": cfg.apiKey
+      },
+      body: JSON.stringify({
+        contents: [
+          ...history.map(m => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content.slice(0, 4000) }]
+          })),
+          { role: "user", parts: [{ text: `${systemPrompt}\n\nStudent Question: ${query}` }] }
+        ]
+      })
+    });
+    if (!response.ok) {
+      throw new ApiError(502, `AI provider returned HTTP ${response.status}.`);
+    }
+    const data = await response.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!reply) throw new ApiError(502, "AI provider returned an empty response.");
+    return res.json({ reply, provider: cfg.providerLabel });
+  }
+
+  const response = await fetch(`${cfg.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${cfg.apiKey}`
+    },
+    body: JSON.stringify({
+      model: cfg.model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...history.map(m => ({ role: m.role, content: m.content.slice(0, 4000) })),
+        { role: "user", content: query }
+      ]
+    })
+  });
+  if (!response.ok) {
+    throw new ApiError(502, `AI provider returned HTTP ${response.status}.`);
+  }
+  const data = await response.json();
+  const content = data?.choices?.[0]?.message?.content;
+  const reply = typeof content === "string" ? content.trim() : "";
+  if (!reply) throw new ApiError(502, "AI provider returned an empty response.");
+  res.json({ reply, provider: cfg.providerLabel });
+}));
+
+app.get("/api/admin/growth", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
+  const rawRange = String(req.query.range || "30d").toLowerCase();
+  const days = rawRange === "7d" || rawRange === "7" ? 7 : rawRange === "90d" || rawRange === "90" ? 90 : 30;
+  const growth = await fetchLearningAnalyticsData(days);
+  res.json({ growth });
+}));
+
 app.get("/api/admin/overview", requireAuth, requireAdmin, asyncRoute(async (req, res) => {
   const [[userStats]] = await pool.query(
     `SELECT COUNT(*) AS totalStudents,
@@ -537,6 +846,7 @@ app.get("/api/admin/overview", requireAuth, requireAdmin, asyncRoute(async (req,
     `SELECT id, name, email, country, education_level, class_name, stream, role, status, created_at
      FROM users WHERE role = 'student' ORDER BY created_at DESC LIMIT 8`
   );
+  const growth = await fetchLearningAnalyticsData(30);
   res.json({
     metrics: {
       totalStudents: Number(userStats.totalStudents || 0),
@@ -547,7 +857,8 @@ app.get("/api/admin/overview", requireAuth, requireAdmin, asyncRoute(async (req,
       quizzesTaken: Number(learningStats.quizzesTaken || 0),
       averageQuizScore: Number(learningStats.averageQuizScore || 0)
     },
-    recentStudents: recentStudents.map(safeUser)
+    recentStudents: recentStudents.map(safeUser),
+    growth
   });
 }));
 
@@ -567,6 +878,7 @@ app.get("/api/admin/analytics", requireAuth, requireAdmin, asyncRoute(async (req
      WHERE completed_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY)
      GROUP BY DATE(completed_at) ORDER BY day`
   );
+  const growth = await fetchLearningAnalyticsData(30);
   res.json({
     countries: countries.map(row => ({ country: row.country, students: Number(row.students) })),
     classes: classResults.map(row => ({ className: row.className, students: Number(row.students) })),
@@ -574,7 +886,8 @@ app.get("/api/admin/analytics", requireAuth, requireAdmin, asyncRoute(async (req
       averageScore: Number(quizResults[0]?.averageScore || 0),
       attempts: Number(quizResults[0]?.attempts || 0)
     },
-    dailyActivity: dailyActivity.map(row => ({ day: row.day, completed: Number(row.completed) }))
+    dailyActivity: dailyActivity.map(row => ({ day: row.day, completed: Number(row.completed) })),
+    growth
   });
 }));
 
@@ -805,5 +1118,6 @@ module.exports = {
   validateContactMessage,
   validateStudentState,
   validateCurriculum,
+  buildLearningAnalytics,
   start
 };
